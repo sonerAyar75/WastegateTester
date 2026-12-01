@@ -2,6 +2,12 @@
 
 Wastegate & Sensör Test Cihazı — **firmware + C++ core + Qt arayüz**, tek depo.
 
+> **English:** Test bench for turbocharger wastegate actuators and position sensors:
+> ATmega2560 firmware, a shared serial protocol, a Qt-free C++17 core with a
+> simulator, and a Qt 6 desktop application. The API documentation is in
+> English (see [Dokümantasyon](#dokümantasyon)); licensed under
+> [GPL-3.0-or-later](LICENSE).
+
 - **Tek kaynak:**
   - Protokol (`protocol/`) ve firmware uygulama mantığı (`firmware-app/`) hem AVR'de hem PC'de **aynı dosyalardan** derlenir.
   - Simülatör, firmware'in bir benzeri değil, **kendisidir**.
@@ -29,7 +35,12 @@ WastegateTester/
 ├── core/                    PC (C++17): Device, TestSession, SimulatedDevice
 ├── gui-qt/                  Qt 6 Widgets arayüzü
 ├── tests/                   core + firmware mantığı testleri
-└── docs/                    MIMARI.md, PROTOKOL.md
+├── docs/                    MIMARI.md, PROTOKOL.md, doxygen/ (API dokümantasyonu ana sayfası)
+├── Doxyfile                 Doxygen ayarları
+├── LICENSE                  GPL-3.0
+├── THIRD_PARTY_NOTICES.md   üçüncü parti yazılımlar ve lisansları
+├── CONTRIBUTING.md · CHANGELOG.md
+└── .github/workflows/       CI (derleme, test, dokümantasyon) ve GitHub Pages
 ```
 
 ## PC tarafı — derleme
@@ -68,7 +79,7 @@ Seçenekler:
 4. Kendi yükleme yönteminle karta yükle.
    - Arayüz seri portu açıkken yükleme yapılamaz; önce arayüzde **Bağlantıyı kes**.
 
-Önceki proje `../dc_positioning_2560_03` olduğu gibi duruyor. Yeni firmware, o projenin pinlerini ve donanım yapısını aynen kullanıyor.
+Önceki firmware (`dc_positioning_2560`) bu deponun git geçmişinde duruyor: `step-01`, `step-02`, `step-03` etiketleri. Yeni firmware, `step-03`'ün pinlerini ve donanım yapısını aynen kullanıyor.
 
 **Arduino kütüphanesi kullanılmaz.** Donanıma doğrudan register'larla erişilir:
 
@@ -138,6 +149,31 @@ Düzeltme yeri: `firmware-app/PositionController.cpp`. Bu tek değişiklik hem k
 
 ## İlgili
 
-- Önceki firmware: `../dc_positioning_2560_03`
-- Pin haritası: `../dc_positioning_2560_03/DONANIM_REFERANS.md` (pinler değişmedi)
+- Önceki firmware: git etiketi `step-03` (`git checkout step-03`)
+- Pin haritası: `step-03` etiketindeki `DONANIM_REFERANS.md` (`git show step-03:DONANIM_REFERANS.md`); pinler değişmedi. Güncel tanımlar: `firmware/WastegateFirmware/Hardware/Board.h`
 - [docs/MIMARI.md](docs/MIMARI.md) · [docs/PROTOKOL.md](docs/PROTOKOL.md)
+- [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
+
+## Dokümantasyon
+
+Tüm kaynak kod İngilizce **Doxygen** yorumlarıyla belgelenmiştir (dosyalar, sınıflar, fonksiyonlar, makrolar, protokol mesajları).
+
+```bash
+doxygen Doxyfile                    # depo kökünden
+# veya
+cmake --build build --target docs   # CMake Doxygen'i bulduysa
+```
+
+Çıktı: `docs/api/html/index.html` (git'e eklenmez). Sınıf ve include diyagramları için **Graphviz** kurulu olmalı; yoksa Doxygen bir uyarı verir ve diyagramları atlar.
+
+- Windows: [Doxygen](https://www.doxygen.nl/download.html) ve [Graphviz](https://graphviz.org/download/) kurulumlarından sonra `dot`'un PATH'te olduğundan emin olun.
+- GitHub'da `.github/workflows/docs.yml` dokümantasyonu her `main` push'unda **GitHub Pages**'e yayınlar. Bir kerelik ayar: *Settings → Pages → Source: GitHub Actions*.
+- `.github/workflows/ci.yml` core + Qt arayüzü derler, testleri çalıştırır, firmware'i avr-gcc ile derler (`.hex` çıktısı artifact olarak indirilebilir) ve Doxygen'in uyarısız çalıştığını kontrol eder.
+
+## Lisans
+
+Copyright (C) 2024-2026 Soner Ayar
+
+Bu proje **GNU General Public License v3.0 veya sonrası** (GPL-3.0-or-later) ile lisanslanmıştır; tam metin: [LICENSE](LICENSE). Kısaca: kodu kullanabilir, değiştirebilir ve dağıtabilirsiniz; ancak değiştirilmiş hali dağıtırsanız (cihaza yüklenmiş firmware dahil) kaynak kodunu da aynı lisansla açmanız gerekir.
+
+Kullanılan üçüncü parti yazılımlar (Qt, avr-libc, eski sürümlerdeki Arduino çekirdeği) ve lisansları: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
