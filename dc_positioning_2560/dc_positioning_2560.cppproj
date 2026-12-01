@@ -248,6 +248,15 @@
     <Compile Include="Hardware\adc.h">
       <SubType>compile</SubType>
     </Compile>
+    <Compile Include="Hardware\Board.h">
+      <SubType>compile</SubType>
+    </Compile>
+    <Compile Include="Hardware\Motor.cpp">
+      <SubType>compile</SubType>
+    </Compile>
+    <Compile Include="Hardware\Motor.h">
+      <SubType>compile</SubType>
+    </Compile>
     <Compile Include="Hardware\LiquidCrystal.cpp">
       <SubType>compile</SubType>
     </Compile>

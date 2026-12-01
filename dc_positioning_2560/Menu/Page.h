@@ -8,130 +8,69 @@
 
 #ifndef PAGE_H_
 #define PAGE_H_
-
-#define F_CPU	16000000UL
-
-#include <util/delay.h>
-#include <avr/io.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <avr/interrupt.h>
-#include <util/atomic.h>
-#include <math.h>
+#ifndef F_CPU
+#define F_CPU 16000000
+#endif
+#include <stdint.h>
 #include "Item.h"
+#include "../Hardware/Board.h"
 #include "../Hardware/LiquidCrystal.h"
-#include "../include/Arduino.h"
-#include "../Hardware/adc.h"
-
-#define btnLEFT		14
-#define btnUP		15
-#define btnDOWN		16
-#define btnRIGHT	17
-
-#define motorIN1	A9
-#define motorIN2	A10
-#define motorIN3	A11
-#define motorIN4	A12
-#define motorEN		12 //PWM
-#define motorPOT	A0
-
-//driveMotor() -> limiting the min PWM
-#define PWM_BRAKE_LIMIT	25
-
-#define ENCODER_CLK		20
-#define ENCODER_DT		19
-
-#define ENCODER_MIN		20
-#define ENCODER_MAX		95
-
-//Frequency
-#define PWM_FREQ				OCR1A
-#define PWM_FREQ_AUTO_VALUE		100
-#define PWM_FREQ_MANUAL_VALUE	100
-
-//PWM Duty
-#define PWM_DUTY				OCR1B
-
-//Motor
-#define MOTOR_CW		1
-#define MOTOR_CCW		-1
-#define MOTOR_STOP		0
-
-//P.I.D
-#define DELTA_TIME		10
-
-#define _state_STOPPED	0
-#define _state_STARTED	1
-
-#define lcd_RS	6
-#define lcd_EN	5
-#define lcd_D4	7
-#define lcd_D5	8
-#define lcd_D6	9
-#define lcd_D7	10
 
 extern LiquidCrystal lcd;
 
+//*************************************
+// Menu sayfasi (liste + imlec)
+//*************************************
 class Page{
 	public:
-	uint8_t _size;
-	uint8_t _index;
-	uint8_t _row;
-	Item* _items;
-	Item* _currentItem;
-	e_state_t _state;
-	
-	Page();
-	Page(e_state_t state);
-	Page(Item* items, uint8_t size, e_state_t state);
+	Page(const Item* items, uint8_t size);
 	void up();
 	void down();
-	virtual void show();
+	void reset();
+	void show();
+	const Item& currentItem() const { return _items[_index]; }
 
+	private:
+	const Item* _items;
+	uint8_t _size;
+	uint8_t _index;		//secili eleman
+	uint8_t _top;		//ekranin ilk satirindaki eleman
 };
 
-class ManualTestPage : public Page{
+//*************************************
+// Test ekranlari: begin -> update (ana donguden tekrar tekrar) -> end
+//*************************************
+class TestPage{
 	public:
-	void initTimer1();
-	void initAdc();
-	void initPID();
-	void driveMotor();
-	void calculatePID();
-	void stop();
-	
-	public:
-	//@overload
-	void show();
-	volatile void interruptHandler();
-
+	virtual void begin() = 0;
+	virtual void update() = 0;
+	virtual void end() = 0;
 };
 
-class AutoTestPage : public Page{
+class ManualTestPage : public TestPage{
 	public:
-// 	void initTimer1();
-// 	void initAdc();
-// 	void initPID();
-// 	void driveMotor();
-// 	void calculatePID();
- 	void stop();
-	
-	public:
-	//@overload
-	void show();
-	volatile void interruptHandler();
-	
+	void begin();
+	void update();
+	void end();
 };
 
-class SensorTestPage : public Page{
+class AutoTestPage : public TestPage{
 	public:
+	AutoTestPage();
+	void begin();
+	void update();
+	void end();
 
-	void initAdc();
-	void calculatePID();
-	void stop();
-	
-	//@overload
-	void show();
+	private:
+	int _position;
+	int8_t _direction;
+};
 
+class SensorTestPage : public TestPage{
+	public:
+	void begin();
+	void update();
+	void end();
 };
 
 extern Page mainPage;

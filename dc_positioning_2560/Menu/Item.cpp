@@ -3,30 +3,22 @@
  *
  * Created: 24.03.2024 17:59:56
  *  Author: Soner
- */ 
+ */
 
 #include "Item.h"
 
-Item::Item(const char* displayName, e_state_t targetState){
-	_displayName = displayName;
-	_targetState = targetState;
-}
+#define ARRAY_SIZE(a)	((uint8_t)(sizeof(a)/sizeof((a)[0])))
 
-Item empty("                  ", _e_MAIN);
-
-
-Item mainPageItems[] = {
-	Item("WASTEGATE TEST  ", _e_WASTEGATE),
-	Item("SENSOR TEST     ", _e_SENSOR),
-	empty, empty, empty
+// Bos "empty" dolgu elemanlarina artik gerek yok; Page::show bos satirlari kendisi birakiyor.
+const Item mainPageItems[] = {
+	{ "WASTEGATE TEST  ", _e_WASTEGATE },
+	{ "SENSOR TEST     ", _e_SENSOR }
 };
 
-Item wastegatePageItems[] = {
-	Item("OTOMATiK TEST   ", _e_AUTO_TEST),
-	Item("MANUEL TEST     ", _e_MANUAL_TEST),
-	empty, empty, empty
+const Item wastegatePageItems[] = {
+	{ "OTOMATiK TEST   ", _e_AUTO_TEST },
+	{ "MANUEL TEST     ", _e_MANUAL_TEST }
 };
 
-
-uint8_t mainPageSize = (uint8_t) (sizeof(mainPageItems)/sizeof(Item));
-uint8_t wastegatePageSize = (uint8_t) (sizeof(wastegatePageItems)/sizeof(Item));
+const uint8_t mainPageSize = ARRAY_SIZE(mainPageItems);
+const uint8_t wastegatePageSize = ARRAY_SIZE(wastegatePageItems);

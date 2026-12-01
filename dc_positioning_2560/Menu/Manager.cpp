@@ -6,175 +6,187 @@
 */
 
 #include "Manager.h"
+#ifndef F_CPU
+#define F_CPU 16000000
+#endif
+#include <avr/interrupt.h>
+#include <util/atomic.h>
+#include <util/delay.h>
+
+#define BIT_LEFT	(1<<0)
+#define BIT_UP		(1<<1)
+#define BIT_DOWN	(1<<2)
+#define BIT_RIGHT	(1<<3)
+
+Manager manager;
 
 Manager::Manager(){
-	_pageBufferIndex = 0;
-	_pageBuffer[_pageBufferIndex] = mainPage;
+	_depth = 0;
+	_activeTest = 0;
+	_event = _btn_NONE;
+	_lastButtons = 0;
 }
 
-void Manager::start(Page* page){
+void Manager::start(Page* root){
 	init_gpio();
-	
-	lcd.begin(20, 4);
+
+	lcd.begin(LCD_COLS, LCD_ROWS);
 	lcd.clear();
-	
+
 	infoScreen();
-	
+
+	_depth = 0;
+	push(root);
+	current()->show();
+
 	init_timer5();
 	sei();
-	
-	setCurrentPage(page);
+
+	//*************************************
+	// MAIN LOOP
+	// Tum is burada; ISR'ler sadece olay/olcum birakiyor.
+	//*************************************
+	for(;;){
+		uint8_t ev = takeEvent();
+
+		if(_activeTest){
+			if(ev == _btn_LEFT){
+				stopTest();
+			}else{
+				_activeTest->update();
+			}
+			continue;
+		}
+
+		switch(ev){
+			case _btn_UP:		up();		break;
+			case _btn_DOWN:		down();		break;
+			case _btn_LEFT:		left();		break;
+			case _btn_RIGHT:	right();	break;
+			default: break;
+		}
+	}
 }
 
-void Manager::setCurrentPage(Page* page) {
-	_currentPage = page;
-	_currentPage->show();
+uint8_t Manager::takeEvent(){
+	uint8_t ev;
+	ATOMIC_BLOCK(ATOMIC_RESTORESTATE){
+		ev = _event;
+		_event = _btn_NONE;
+	}
+	return ev;
+}
+
+void Manager::push(Page* page){
+	if(_depth < PAGE_STACK_SIZE){
+		_stack[_depth++] = page;
+	}else{
+		_stack[PAGE_STACK_SIZE - 1] = page;
+	}
 }
 
 void Manager::up() {
-	_currentPage->up();
+	current()->up();
 }
 
 void Manager::down() {
-	_currentPage->down();
+	current()->down();
 }
 
 void Manager::left() {
-	_buttonState = _state_STOPPED;
-	if(_pageBufferIndex>0) {
-		_pageBufferIndex--;
-		}else{
-		//_pageBufferIndex = 0;
-		_currentPage->_index = 0;
-		_currentPage->_row = 1;
+	if(_depth > 1){
+		_depth--;
+	}else{
+		current()->reset();
 	}
-	setCurrentPage(&_pageBuffer[_pageBufferIndex]);
+	current()->show();
 }
 
 void Manager::right() {
-	_pageBuffer[_pageBufferIndex] = *_currentPage;
-	if(_pageBufferIndex<PAGE_BUFFER_SIZE-1) {
-		_pageBufferIndex++;
-		}else{
-		_pageBufferIndex = PAGE_BUFFER_SIZE-1;
-	}
-	
-	uint8_t sreg;
-	
-	switch(_currentPage->_currentItem->_targetState){
+	switch(current()->currentItem()._targetState){
 		case _e_MAIN:
-		setCurrentPage(&mainPage);
+		_depth = 0;
+		push(&mainPage);
+		current()->show();
 		break;
-		
+
 		case _e_WASTEGATE:
-		wastegatePage._index = 0;
-		wastegatePage._row = 1;
-		setCurrentPage(&wastegatePage);
+		wastegatePage.reset();
+		push(&wastegatePage);
+		current()->show();
 		break;
-		
+
 		case _e_SENSOR:
-				sreg = SREG;
-				cli();
-				_buttonState=_state_STARTED;
-				manualTestPage.initAdc();
-				manualTestPage.initPID();
-				manualTestPage.initTimer1();
-				SREG = sreg;
-				sei();
-				lcd.clear();
-				
-				while(_buttonState == _state_STARTED){
-					sensorTestPage.show();
-				}
-				
-				manualTestPage.stop();
-				setCurrentPage(&mainPage);
+		startTest(&sensorTestPage);
 		break;
-		
+
 		case _e_AUTO_TEST:
-				sreg = SREG;
-				cli();
-				_buttonState=_state_STARTED;
-				manualTestPage.initAdc();
-				manualTestPage.initPID();
-				manualTestPage.initTimer1();
-				SREG = sreg;
-				sei();
-				lcd.clear();
-		
-				while(_buttonState == _state_STARTED){
-					autoTestPage.show();
-				}
-				
-				autoTestPage.stop();
-				setCurrentPage(&wastegatePage);
+		startTest(&autoTestPage);
 		break;
-		
+
 		case _e_MANUAL_TEST:
-				sreg = SREG;
-				cli();
-				_buttonState=_state_STARTED;
-				manualTestPage.initAdc();
-				manualTestPage.initPID();
-				manualTestPage.initTimer1();
-				SREG = sreg;
-				sei();
-				lcd.clear();
-				
-				while(_buttonState == _state_STARTED){
-					manualTestPage.show();
-				}
-				manualTestPage.stop();
-				setCurrentPage(&wastegatePage);
+		startTest(&manualTestPage);
 		break;
 	}
+}
+
+void Manager::startTest(TestPage* test){
+	_activeTest = test;
+	_activeTest->begin();
+}
+
+void Manager::stopTest(){
+	_activeTest->end();
+	_activeTest = 0;
+	current()->show();
 }
 
 //*************************************
 //GPIO initialization
 //*************************************
 void Manager::init_gpio() {
-	
+
 	pinMode(lcd_RS, OUTPUT);
 	pinMode(lcd_EN, OUTPUT);
 	pinMode(lcd_D4, OUTPUT);
 	pinMode(lcd_D5, OUTPUT);
 	pinMode(lcd_D6, OUTPUT);
 	pinMode(lcd_D7, OUTPUT);
-	
+
 	pinMode(btnLEFT, INPUT);
 	pinMode(btnUP, INPUT);
 	pinMode(btnDOWN, INPUT);
 	pinMode(btnRIGHT, INPUT);
-	
+
 	pinMode(ENCODER_CLK, INPUT);
 	pinMode(ENCODER_DT, INPUT);
-	
+
 	pinMode(motorIN1, OUTPUT);
 	pinMode(motorIN2, OUTPUT);
 	pinMode(motorIN3, OUTPUT);
 	pinMode(motorIN4, OUTPUT);
-	
+
 }
 
 //*************************************
 //BUTTON LISTENER - TIMER5
+// CTC mode 4 (WGM52), 1/1024, OCR5A=249 -> 16 MHz/1024/250 = 62.5 Hz (16 ms)
 //*************************************
 void Manager::init_timer5(){
 	uint8_t sreg = SREG;
 	cli();
-	
+
 	TIMSK5 = 0;
 	TCCR5A = 0;
 	TCCR5B = 0;
-	
-	TCCR5A |= (1<<WGM51);
+	TCNT5 = 0;
+	OCR5A = 249;
+
+	TCCR5B |= (1<<WGM52);
 	TCCR5B |= (1<<CS50) | (1<<CS52); //1/1024
 	TIMSK5 |= (1<<OCIE5A);
-	OCR5A = 249;
-	
+
 	SREG = sreg;
-	sei();
 }
 
 //*************************************
@@ -194,41 +206,33 @@ void Manager::infoScreen(){
 		lcd.write(0xFF);
 		_delay_ms(5);
 	}
-	
+
 	_delay_ms(500);
 	lcd.clear();
 }
 
-Manager manager;
+//*************************************
+// Buton okuma - release mode
+// 16 ms ornekleme ayni zamanda debounce gorevi goruyor.
+// Birakilan butonu olay olarak birakir, bekleme / LCD / menu islemi yapmaz.
+//*************************************
+void Manager::onTimerTick(){
+	uint8_t now = 0;
+	if(digitalRead(btnLEFT)  == HIGH) now |= BIT_LEFT;
+	if(digitalRead(btnUP)    == HIGH) now |= BIT_UP;
+	if(digitalRead(btnDOWN)  == HIGH) now |= BIT_DOWN;
+	if(digitalRead(btnRIGHT) == HIGH) now |= BIT_RIGHT;
 
-//*************************************
-//BUTTON LISTENER - TIMER5 - OVERFLOW ISR
-//*************************************
-//	release mode
-//*************************************
+	uint8_t released = _lastButtons & (uint8_t)~now;
+	_lastButtons = now;
+
+	//LEFT her zaman oncelikli (test durdurma)
+	if(released & BIT_LEFT)			_event = _btn_LEFT;
+	else if(released & BIT_UP)		_event = _btn_UP;
+	else if(released & BIT_DOWN)	_event = _btn_DOWN;
+	else if(released & BIT_RIGHT)	_event = _btn_RIGHT;
+}
+
 ISR(TIMER5_COMPA_vect){
-	
-	if(digitalRead(btnLEFT)==HIGH){
-		manager._buttonState = _state_STOPPED;
-		while(digitalRead(btnLEFT)==HIGH);
-		manager.left();
-	}
-	
-	if(manager._buttonState==_state_STOPPED){	
-		if(digitalRead(btnUP)==HIGH){
-			while(digitalRead(btnUP)==HIGH);
-			manager.up();
-		}
-		
-		if(digitalRead(btnDOWN)==HIGH){
-			while(digitalRead(btnDOWN)==HIGH);
-			manager.down();
-		}
-		
-		if(digitalRead(btnRIGHT)==HIGH){
-			while(digitalRead(btnRIGHT)==HIGH);
-			manager.right();
-		}
-	}
-
+	manager.onTimerTick();
 }

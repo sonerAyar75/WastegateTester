@@ -8,12 +8,8 @@
 #include "Menu/Manager.h"
 
 int main(){
-	
-	manager.start(&mainPage);
-	
-	while(1);
-	
+
+	manager.start(&mainPage);	//ana dongu Manager::start icinde, geri donmez
+
 	return 0;
 }
-
-
