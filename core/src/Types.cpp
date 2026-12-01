@@ -1,4 +1,16 @@
-// Not: metinler UTF-8 (MSVC icin /utf-8 kok CMakeLists.txt'te acik)
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * @file    Types.cpp
+ * @brief   String conversions for the core types.
+ * @ingroup core
+ *
+ * @author    Soner Ayar
+ * @copyright Copyright (C) 2024-2026 Soner Ayar. Licensed under the
+ *            GNU General Public License v3.0 or later (see LICENSE).
+ *
+ * @note The display strings are Turkish and UTF-8 encoded; MSVC is switched
+ *       to /utf-8 in the top-level CMakeLists.txt.
+ */
 #include "wt/Types.h"
 
 extern "C" {

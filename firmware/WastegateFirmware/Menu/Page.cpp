@@ -1,9 +1,14 @@
-/*
-* Page.cpp
-*
-* Created: 24.03.2024 18:00:09
-*  Author: Soner Ayar
-*/
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * @file    Page.cpp
+ * @brief   Implementation of the menu pages and test screens.
+ * @ingroup firmware_menu
+ *
+ * @author    Soner Ayar
+ * @date      Created 24.03.2024
+ * @copyright Copyright (C) 2024-2026 Soner Ayar. Licensed under the
+ *            GNU General Public License v3.0 or later (see LICENSE).
+ */
 
 #include "Page.h"
 #include <stdio.h>
@@ -53,6 +58,11 @@ void Page::show(){
 //*************************************
 // TestPage
 //*************************************
+/**
+ * @brief  Short LCD name of a drive state.
+ * @param  d #wt_drive_t value.
+ * @return Static string ("Fren" = brake, "Serbest" = coast).
+ */
 static const char* driveName(uint8_t d){
 	switch(d){
 		case WT_DRIVE_CW:    return "CW";
@@ -71,7 +81,7 @@ void TestPage::printLine(uint8_t row, const char* text){
 	uint8_t n = (uint8_t)strlen(text);
 	if(n > LCD_COLS) n = LCD_COLS;
 	memcpy(buf, text, n);
-	memset(buf + n, ' ', LCD_COLS - n);	//onceki yazinin artiklarini sil
+	memset(buf + n, ' ', LCD_COLS - n);	//erase leftovers of the previous text
 	buf[LCD_COLS] = 0;
 	lcd.setCursor(0, row);
 	lcd.print(buf);
@@ -109,8 +119,8 @@ void SensorTestPage::printDetail(const wtfw::App& app){
 	printLine(3, buf);
 }
 
-Page mainPage(mainPageItems, mainPageSize);
-Page wastegatePage(wastegatePageItems, wastegatePageSize);
-TestPage manualTestPage("MANUEL TEST");
-TestPage autoTestPage("OTOMATIK TEST");
-SensorTestPage sensorTestPage;
+Page mainPage(mainPageItems, mainPageSize);					///< Main menu.
+Page wastegatePage(wastegatePageItems, wastegatePageSize);	///< Wastegate test menu.
+TestPage manualTestPage("MANUEL TEST");					///< Screen of the manual test.
+TestPage autoTestPage("OTOMATIK TEST");					///< Screen of the automatic test.
+SensorTestPage sensorTestPage;							///< Screen of the sensor test.

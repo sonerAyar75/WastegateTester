@@ -1,15 +1,20 @@
-/*
- * Item.cpp
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * @file    Item.cpp
+ * @brief   Menu tables.
+ * @ingroup firmware_menu
  *
- * Created: 24.03.2024 17:59:56
- *  Author: Soner
+ * @author    Soner Ayar
+ * @date      Created 24.03.2024
+ * @copyright Copyright (C) 2024-2026 Soner Ayar. Licensed under the
+ *            GNU General Public License v3.0 or later (see LICENSE).
  */
 
 #include "Item.h"
 
-#define ARRAY_SIZE(a)	((uint8_t)(sizeof(a)/sizeof((a)[0])))
+#define ARRAY_SIZE(a)	((uint8_t)(sizeof(a)/sizeof((a)[0])))	///< Number of elements of a static array.
 
-// Bos "empty" dolgu elemanlarina artik gerek yok; Page::show bos satirlari kendisi birakiyor.
+// "empty" filler entries are no longer needed; Page::show leaves unused rows blank itself.
 const Item mainPageItems[] = {
 	{ "WASTEGATE TEST  ", _e_WASTEGATE },
 	{ "SENSOR TEST     ", _e_SENSOR }

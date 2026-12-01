@@ -1,3 +1,14 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * @file    SimulatedDevice.cpp
+ * @brief   Implementation of wt::SimulatedDevice (motor and sensor model).
+ * @ingroup core
+ *
+ * @author    Soner Ayar
+ * @copyright Copyright (C) 2024-2026 Soner Ayar. Licensed under the
+ *            GNU General Public License v3.0 or later (see LICENSE).
+ */
+
 #include "wt/SimulatedDevice.h"
 
 #include <algorithm>
@@ -19,7 +30,7 @@ SimulatedDevice::SimulatedDevice(const Params& p)
 SimulatedDevice::~SimulatedDevice() = default;
 
 //----------------------------------------------------------------------
-// Haberlesme
+// Communication
 //----------------------------------------------------------------------
 void SimulatedDevice::receive(const uint8_t* data, size_t len) {
     if (!m_responsive) return;
@@ -52,7 +63,7 @@ int8_t SimulatedDevice::takeEncoderSteps() {
 }
 
 //----------------------------------------------------------------------
-// Zaman
+// Time
 //----------------------------------------------------------------------
 void SimulatedDevice::advance(uint32_t ms) {
     for (uint32_t i = 0; i < ms; ++i) {
@@ -63,6 +74,8 @@ void SimulatedDevice::advance(uint32_t ms) {
     }
 }
 
+// First-order motor model: the velocity approaches the PWM-dependent target
+// velocity with the time constant of the current drive state.
 void SimulatedDevice::physicsStep(double dt) {
     double vTarget = 0;
     double tau = m_p.coastTauS;
@@ -77,11 +90,13 @@ void SimulatedDevice::physicsStep(double dt) {
     m_velocity += (vTarget - m_velocity) * std::min(1.0, dt / tau);
     m_position += m_velocity * dt;
 
-    // mekanik sinirlar
+    // mechanical end stops
     if (m_position < 0)   { m_position = 0;   m_velocity = 0; }
     if (m_position > 100) { m_position = 100; m_velocity = 0; }
 }
 
+// Position -> 10-bit ADC value with uniform +/- adcNoiseLsb noise from a
+// small LCG, so runs are reproducible.
 uint16_t SimulatedDevice::sampleAdc() {
     double adc = m_position / 100.0 * 1024.0;
     if (m_p.adcNoiseLsb > 0) {

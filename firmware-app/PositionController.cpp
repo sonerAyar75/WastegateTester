@@ -1,3 +1,14 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * @file    PositionController.cpp
+ * @brief   Implementation of wtfw::PositionController.
+ * @ingroup firmware_app
+ *
+ * @author    Soner Ayar
+ * @copyright Copyright (C) 2024-2026 Soner Ayar. Licensed under the
+ *            GNU General Public License v3.0 or later (see LICENSE).
+ */
+
 #include "PositionController.h"
 #include "wt_fw_config.h"
 #include "../protocol/wt_protocol.h"
@@ -22,6 +33,7 @@ void PositionController::reset() {
 void PositionController::update(float positionPct, float targetPct, uint8_t* drive, uint8_t* pwmPercent) {
 	const float deltaTime = WT_FW_PID_DELTA_TIME;
 
+	// PID terms with a fixed time step (same as the original firmware)
 	const float error = (positionPct - targetPct) / 2;
 	const float edot = (error - m_previousError) / deltaTime;
 	m_previousError = error;
@@ -29,6 +41,8 @@ void PositionController::update(float positionPct, float targetPct, uint8_t* dri
 
 	m_control = m_gains.kp * error + m_gains.kd * edot + m_gains.ki * m_errorIntegral;
 
+	// Direction: a negative control signal raises the position (CW).
+	// Inside the dead band the motor is braked at full duty.
 	if (m_control < -WT_FW_BRAKE_LIMIT)      *drive = WT_DRIVE_CW;
 	else if (m_control > WT_FW_BRAKE_LIMIT)  *drive = WT_DRIVE_CCW;
 	else                                     *drive = WT_DRIVE_BRAKE;

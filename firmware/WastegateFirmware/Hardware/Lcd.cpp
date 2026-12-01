@@ -1,3 +1,14 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * @file    Lcd.cpp
+ * @brief   Implementation of the HD44780 LCD driver.
+ * @ingroup firmware_hal
+ *
+ * @author    Soner Ayar
+ * @copyright Copyright (C) 2024-2026 Soner Ayar. Licensed under the
+ *            GNU General Public License v3.0 or later (see LICENSE).
+ */
+
 #include "Board.h"
 #include "Lcd.h"
 
@@ -5,12 +16,14 @@
 
 Lcd lcd;
 
-// HD44780 komutlari
-#define LCD_CLEAR			0x01
-#define LCD_ENTRY_MODE		0x06	// artan adres, kaydirma yok
-#define LCD_DISPLAY_ON		0x0C	// ekran acik, imlec kapali
-#define LCD_FUNCTION_4BIT	0x28	// 4 bit, 2+ satir, 5x8
-#define LCD_SET_DDRAM		0x80
+/** @name HD44780 commands
+ * @{ */
+#define LCD_CLEAR			0x01	///< Clear display.
+#define LCD_ENTRY_MODE		0x06	///< Increment address, no display shift.
+#define LCD_DISPLAY_ON		0x0C	///< Display on, cursor off.
+#define LCD_FUNCTION_4BIT	0x28	///< 4-bit bus, 2+ lines, 5x8 font.
+#define LCD_SET_DDRAM		0x80	///< Set DDRAM address (OR with the address).
+/** @} */
 
 void Lcd::begin() {
 	BIT_SET(LCD_RS_DDR, LCD_RS_BIT);
@@ -23,7 +36,7 @@ void Lcd::begin() {
 	BIT_CLR(LCD_RS_PORT, LCD_RS_BIT);
 	BIT_CLR(LCD_E_PORT,  LCD_E_BIT);
 
-	// Datasheet: guc geldikten sonra >40 ms bekle, 8 bit modunda 3 kez 0x3, sonra 0x2 ile 4 bit
+	// Datasheet: wait >40 ms after power-up, send 0x3 three times in 8-bit mode, then 0x2 for 4-bit
 	_delay_ms(50);
 	writeNibble(0x03); _delay_ms(5);
 	writeNibble(0x03); _delay_us(150);
@@ -38,7 +51,7 @@ void Lcd::begin() {
 
 void Lcd::clear() {
 	command(LCD_CLEAR);
-	_delay_ms(2);		// clear ~1.52 ms surer
+	_delay_ms(2);		// clear takes ~1.52 ms
 }
 
 void Lcd::setCursor(uint8_t col, uint8_t row) {
@@ -64,7 +77,7 @@ void Lcd::send(uint8_t value, bool isData) {
 	else        BIT_CLR(LCD_RS_PORT, LCD_RS_BIT);
 	writeNibble(value >> 4);
 	writeNibble(value & 0x0F);
-	_delay_us(50);		// komutlarin cogu ~37 us
+	_delay_us(50);		// most commands take ~37 us
 }
 
 void Lcd::writeNibble(uint8_t n) {
@@ -77,7 +90,7 @@ void Lcd::writeNibble(uint8_t n) {
 
 void Lcd::pulseEnable() {
 	BIT_SET(LCD_E_PORT, LCD_E_BIT);
-	_delay_us(1);		// E darbesi >= 450 ns
+	_delay_us(1);		// E pulse >= 450 ns
 	BIT_CLR(LCD_E_PORT, LCD_E_BIT);
 	_delay_us(1);
 }

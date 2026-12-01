@@ -1,3 +1,14 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * @file    PlotWidget.cpp
+ * @brief   Implementation of PlotWidget.
+ * @ingroup gui
+ *
+ * @author    Soner Ayar
+ * @copyright Copyright (C) 2024-2026 Soner Ayar. Licensed under the
+ *            GNU General Public License v3.0 or later (see LICENSE).
+ */
+
 #include "PlotWidget.h"
 
 #include <QPainter>
@@ -29,7 +40,7 @@ void PlotWidget::paintEvent(QPaintEvent*) {
     const QRectF area = QRectF(rect()).adjusted(44, 10, -12, -26);
     p.fillRect(rect(), palette().base());
 
-    // Izgara + eksenler (Y: 0..100 %)
+    // Grid + axes (Y: 0..100 %)
     QPen gridPen(palette().mid().color(), 1, Qt::DotLine);
     p.setFont(QFont(font().family(), 8));
     for (int v = 0; v <= 100; v += 20) {
@@ -82,7 +93,7 @@ void PlotWidget::paintEvent(QPaintEvent*) {
     drawSeries(false, positionColor);
     p.restore();
 
-    // Gosterge
+    // Legend
     const QPointF lg(area.left() + 8, area.top() + 8);
     p.setPen(QPen(targetColor, 2, Qt::DashLine));
     p.drawLine(lg + QPointF(0, 6), lg + QPointF(18, 6));

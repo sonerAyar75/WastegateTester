@@ -1,3 +1,14 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * @file    App.cpp
+ * @brief   Implementation of wtfw::App.
+ * @ingroup firmware_app
+ *
+ * @author    Soner Ayar
+ * @copyright Copyright (C) 2024-2026 Soner Ayar. Licensed under the
+ *            GNU General Public License v3.0 or later (see LICENSE).
+ */
+
 #include "App.h"
 
 #include <math.h>
@@ -5,7 +16,7 @@
 namespace wtfw {
 
 /*============================================================================
- * Komut tablosu - yeni komut = yeni satir
+ * Command table - a new command is a new row
  *==========================================================================*/
 const App::CommandEntry App::kCommands[] = {
 	{ WT_CMD_PING,          0,           &App::cmdPing },
@@ -46,12 +57,12 @@ void App::begin() {
 	const uint32_t now = m_hal.millis();
 	m_lastControl = m_lastAutoStep = m_lastParkStep = m_lastTelemetry = now;
 	m_hal.setMotor(WT_DRIVE_COAST, 0);
-	m_hal.takeEncoderSteps();	/* eski adimlari at */
+	m_hal.takeEncoderSteps();	/* discard stale steps */
 	sampleSensor();
 }
 
 /*============================================================================
- * Ana dongu
+ * Main loop
  *==========================================================================*/
 void App::onSerialByte(uint8_t b) {
 	if (wt_parser_feed(&m_parser, b)) dispatch(m_parser.frame);
@@ -63,6 +74,7 @@ void App::poll() {
 	sampleSensor();
 	applyEncoder();
 
+	// Automatic test: sweep the target between MIN and MAX in 1 % steps
 	if (m_state == WT_STATE_RUNNING && m_mode == WT_MODE_AUTO
 		&& (uint32_t)(now - m_lastAutoStep) >= WT_FW_AUTO_STEP_MS) {
 		m_lastAutoStep = now;
@@ -72,6 +84,7 @@ void App::poll() {
 		if (m_autoPos <= WT_FW_TARGET_MIN) m_autoDir = 1;
 	}
 
+	// Parking: ramp the target down to MIN in 1 % steps, then switch off
 	if (m_state == WT_STATE_PARKING
 		&& (uint32_t)(now - m_lastParkStep) >= WT_FW_PARK_STEP_MS) {
 		m_lastParkStep = now;
@@ -83,11 +96,13 @@ void App::poll() {
 		}
 	}
 
+	// Position control loop
 	if (m_powered && (uint32_t)(now - m_lastControl) >= WT_FW_CONTROL_PERIOD_MS) {
 		m_lastControl = now;
 		controlStep();
 	}
 
+	// Periodic telemetry (disabled when the period is 0)
 	if (m_telemetryPeriod && (uint32_t)(now - m_lastTelemetry) >= m_telemetryPeriod) {
 		m_lastTelemetry = now;
 		sendTelemetry();
@@ -117,7 +132,7 @@ void App::controlStep() {
 }
 
 /*============================================================================
- * Islemler
+ * Operations
  *==========================================================================*/
 bool App::targetFromUser() const {
 	return m_state == WT_STATE_RUNNING
@@ -143,10 +158,10 @@ uint8_t App::startTest(uint8_t mode) {
 uint8_t App::stopTest() {
 	if (m_state == WT_STATE_IDLE) return WT_ACK_OK;
 	if (m_mode == WT_MODE_AUTO) {
-		shutdown(true);                             /* otomatik: hemen fren */
+		shutdown(true);                             /* automatic: brake at once */
 	} else if (m_state == WT_STATE_RUNNING) {
 		m_lastParkStep = m_hal.millis();
-		setState(WT_STATE_PARKING, m_mode);         /* manuel/sensor: en alta in */
+		setState(WT_STATE_PARKING, m_mode);         /* manual/sensor: move to the bottom */
 	}
 	return WT_ACK_OK;
 }
@@ -159,7 +174,7 @@ uint8_t App::setTargetX10(int16_t x10) {
 }
 
 uint8_t App::setGains(const Gains& g) {
-	/* NaN kendisine esit degildir */
+	/* NaN is not equal to itself */
 	if (g.kp != g.kp || g.ki != g.ki || g.kd != g.kd) return WT_ACK_BAD_VALUE;
 	if (g.kp < 0 || g.ki < 0 || g.kd < 0) return WT_ACK_BAD_VALUE;
 	if (isinf(g.kp) || isinf(g.ki) || isinf(g.kd)) return WT_ACK_BAD_VALUE;
@@ -202,7 +217,7 @@ uint16_t App::sensorMilliVolt() const {
 }
 
 /*============================================================================
- * Komutlar
+ * Commands
  *==========================================================================*/
 void App::dispatch(const wt_frame_t& f) {
 	for (uint8_t i = 0; i < kCommandCount; ++i) {
@@ -234,7 +249,7 @@ void App::cmdGetInfo(const wt_frame_t& f) {
 }
 
 void App::cmdStartTest(const wt_frame_t& f) {
-	/* ACK durum mesajindan once gitsin */
+	/* the ACK must be sent before the state message */
 	const uint8_t mode = f.payload[0];
 	if (mode < WT_MODE_MANUAL || mode > WT_MODE_SENSOR) { sendAck(f.type, f.seq, WT_ACK_BAD_VALUE); return; }
 	if (m_state != WT_STATE_IDLE) { sendAck(f.type, f.seq, WT_ACK_BAD_STATE); return; }
@@ -280,7 +295,7 @@ void App::cmdSetTelemetry(const wt_frame_t& f) {
 }
 
 /*============================================================================
- * Gonderme
+ * Transmission
  *==========================================================================*/
 void App::sendFrame(uint8_t type, uint8_t seq, const uint8_t* payload, uint8_t len) {
 	uint8_t buf[WT_MAX_FRAME];

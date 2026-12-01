@@ -1,27 +1,41 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * @file    Uart0.cpp
+ * @brief   Implementation of the USART0 driver.
+ * @ingroup firmware_hal
+ *
+ * @author    Soner Ayar
+ * @copyright Copyright (C) 2024-2026 Soner Ayar. Licensed under the
+ *            GNU General Public License v3.0 or later (see LICENSE).
+ */
+
 #include "Board.h"
 #include "Uart0.h"
 
 #include <avr/interrupt.h>
 #include <util/atomic.h>
 
-// Boyutlar 2'nin kuvveti olmali (indeks maskeleme)
-#define RX_SIZE		64
-#define TX_SIZE		128
-#define RX_MASK		(RX_SIZE - 1)
-#define TX_MASK		(TX_SIZE - 1)
+/** @name Ring buffer sizes
+ * Sizes must be powers of two (indices are wrapped by masking).
+ * @{ */
+#define RX_SIZE		64				///< RX buffer size, bytes.
+#define TX_SIZE		128				///< TX buffer size, bytes.
+#define RX_MASK		(RX_SIZE - 1)	///< RX index mask.
+#define TX_MASK		(TX_SIZE - 1)	///< TX index mask.
+/** @} */
 
-static volatile uint8_t s_rx[RX_SIZE];
-static volatile uint8_t s_rxHead = 0;	// ISR yazar
-static volatile uint8_t s_rxTail = 0;	// ana dongu okur
-static volatile uint16_t s_rxOverflows = 0;
+static volatile uint8_t s_rx[RX_SIZE];		///< RX ring buffer.
+static volatile uint8_t s_rxHead = 0;	///< RX write index (written by the ISR).
+static volatile uint8_t s_rxTail = 0;	///< RX read index (main loop).
+static volatile uint16_t s_rxOverflows = 0;	///< Bytes dropped because the RX buffer was full.
 
-static volatile uint8_t s_tx[TX_SIZE];
-static volatile uint8_t s_txHead = 0;	// ana dongu yazar
-static volatile uint8_t s_txTail = 0;	// ISR okur
+static volatile uint8_t s_tx[TX_SIZE];		///< TX ring buffer.
+static volatile uint8_t s_txHead = 0;	///< TX write index (main loop).
+static volatile uint8_t s_txTail = 0;	///< TX read index (read by the ISR).
 
 void Uart0::begin(uint32_t baud) {
-	// U2X0 ile: UBRR = F_CPU / (8 * baud) - 1, yuvarlanmis
-	// 115200 baud -> UBRR = 16 (%2.1 hata, Arduino ile ayni)
+	// With U2X0: UBRR = F_CPU / (8 * baud) - 1, rounded
+	// 115200 baud -> UBRR = 16 (2.1 % error, same as Arduino)
 	uint16_t ubrr = (uint16_t)((F_CPU / 4 / baud - 1) / 2);
 
 	uint8_t sreg = SREG;
@@ -39,7 +53,7 @@ void Uart0::write(const uint8_t* data, uint8_t len) {
 	for (uint8_t i = 0; i < len; ++i) {
 		uint8_t next = (uint8_t)((s_txHead + 1) & TX_MASK);
 		while (next == s_txTail) {
-			// tampon dolu: kesmeler kapaliysa veri kendimiz gonderelim
+			// buffer full: with interrupts disabled, send the data ourselves
 			if (!(SREG & (1<<SREG_I)) && (UCSR0A & (1<<UDRE0))) {
 				UDR0 = s_tx[s_txTail];
 				s_txTail = (uint8_t)((s_txTail + 1) & TX_MASK);
@@ -47,7 +61,7 @@ void Uart0::write(const uint8_t* data, uint8_t len) {
 		}
 		s_tx[s_txHead] = data[i];
 		s_txHead = next;
-		// UCSR0B'yi UDRE kesmesi de degistiriyor ve |= tek komut degil -> atomik
+		// the UDRE interrupt also changes UCSR0B and |= is not a single instruction -> atomic
 		ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
 			UCSR0B |= (1<<UDRIE0);
 		}
@@ -69,6 +83,7 @@ uint16_t Uart0::rxOverflows() {
 	return v;
 }
 
+/** @brief USART0 receive complete: store the byte or count an overflow. */
 ISR(USART0_RX_vect) {
 	uint8_t b = UDR0;
 	uint8_t next = (uint8_t)((s_rxHead + 1) & RX_MASK);
@@ -80,9 +95,10 @@ ISR(USART0_RX_vect) {
 	}
 }
 
+/** @brief USART0 data register empty: send the next queued byte. */
 ISR(USART0_UDRE_vect) {
 	if (s_txHead == s_txTail) {
-		UCSR0B &= ~(1<<UDRIE0);		// gonderilecek yok
+		UCSR0B &= ~(1<<UDRIE0);		// nothing left to send
 		return;
 	}
 	UDR0 = s_tx[s_txTail];

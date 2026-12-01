@@ -1,19 +1,27 @@
-/*
-* Manager.cpp
-*
-* Created: 24.03.2024 18:00:24
-*  Author: Soner Ayar
-*/
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * @file    Manager.cpp
+ * @brief   Implementation of the Manager main loop and menu navigation.
+ * @ingroup firmware_menu
+ *
+ * @author    Soner Ayar
+ * @date      Created 24.03.2024
+ * @copyright Copyright (C) 2024-2026 Soner Ayar. Licensed under the
+ *            GNU General Public License v3.0 or later (see LICENSE).
+ */
 
 #include "Manager.h"
 #include <avr/interrupt.h>
 #include <util/atomic.h>
 #include <util/delay.h>
 
-#define BIT_LEFT	(1<<0)
-#define BIT_UP		(1<<1)
-#define BIT_DOWN	(1<<2)
-#define BIT_RIGHT	(1<<3)
+/** @name Button bitmap bits
+ * @{ */
+#define BIT_LEFT	(1<<0)		///< Left button.
+#define BIT_UP		(1<<1)		///< Up button.
+#define BIT_DOWN	(1<<2)		///< Down button.
+#define BIT_RIGHT	(1<<3)		///< Right button.
+/** @} */
 
 Manager::Manager(AvrHal& hal, wtfw::App& app)
 	: _hal(hal)
@@ -32,7 +40,7 @@ void Manager::start(Page* root){
 
 	infoScreen();
 
-	_hal.begin();		// SysTick, motor/ADC/encoder, seri port
+	_hal.begin();		// SysTick, motor/ADC/encoder, serial port
 	init_timer5();
 	sei();
 	_app.begin();
@@ -43,7 +51,7 @@ void Manager::start(Page* root){
 
 	//*************************************
 	// MAIN LOOP
-	// ISR'ler sadece olay / olcum birakir; tum is burada.
+	// ISRs only leave events / measurements behind; all work is done here.
 	//*************************************
 	for(;;){
 		int b;
@@ -66,8 +74,8 @@ void Manager::start(Page* root){
 }
 
 //*************************************
-// App durumu <-> ekran
-// Test hangi taraftan (LCD / PC) baslatilirsa baslatilsin ekran ona uyar.
+// App state <-> screen
+// The screen follows the test no matter where (LCD / PC) it was started.
 //*************************************
 TestPage* Manager::viewForMode(uint8_t mode){
 	switch(mode){
@@ -83,7 +91,7 @@ void Manager::syncWithApp(){
 	if(running && !_activeView){
 		_activeView = viewForMode(_app.mode());
 		lcd.clear();
-		_lastRefresh = _hal.millis() - LCD_REFRESH_MS;	//hemen ciz
+		_lastRefresh = _hal.millis() - LCD_REFRESH_MS;	//draw immediately
 	}else if(!running && _activeView){
 		_activeView = 0;
 		current()->show();
@@ -92,7 +100,7 @@ void Manager::syncWithApp(){
 
 void Manager::handleEvent(uint8_t ev){
 	if(_activeView){
-		if(ev == _btn_LEFT) _app.stopTest();	//manuel/sensor: park eder, otomatik: hemen durur
+		if(ev == _btn_LEFT) _app.stopTest();	//manual/sensor: parks, automatic: stops at once
 		return;
 	}
 
@@ -168,7 +176,7 @@ void Manager::right() {
 }
 
 //*************************************
-//Butonlar giris (dis pull-down var, ic pull-up kapali). LCD pinleri Lcd::begin'de.
+//Buttons are inputs (external pull-down, internal pull-up off). LCD pins are set in Lcd::begin.
 //*************************************
 void Manager::init_buttons() {
 	BIT_CLR(BTN_LEFT_DDR,  BTN_LEFT_BIT);
@@ -221,8 +229,8 @@ void Manager::infoScreen(){
 }
 
 //*************************************
-// Buton okuma - release mode
-// 16 ms ornekleme ayni zamanda debounce gorevi goruyor.
+// Button sampling - release mode
+// Sampling every 16 ms also debounces the buttons.
 //*************************************
 void Manager::onTimerTick(){
 	uint8_t now = 0;
@@ -234,13 +242,14 @@ void Manager::onTimerTick(){
 	uint8_t released = _lastButtons & (uint8_t)~now;
 	_lastButtons = now;
 
-	//LEFT her zaman oncelikli (test durdurma)
+	//LEFT always has priority (stops the test)
 	if(released & BIT_LEFT)			_event = _btn_LEFT;
 	else if(released & BIT_UP)		_event = _btn_UP;
 	else if(released & BIT_DOWN)	_event = _btn_DOWN;
 	else if(released & BIT_RIGHT)	_event = _btn_RIGHT;
 }
 
+/** @brief Timer5 compare-match A interrupt (62.5 Hz): samples the buttons. */
 ISR(TIMER5_COMPA_vect){
 	manager.onTimerTick();
 }

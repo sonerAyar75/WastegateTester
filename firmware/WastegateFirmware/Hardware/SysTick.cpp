@@ -1,10 +1,21 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * @file    SysTick.cpp
+ * @brief   Implementation of the SysTick time base.
+ * @ingroup firmware_hal
+ *
+ * @author    Soner Ayar
+ * @copyright Copyright (C) 2024-2026 Soner Ayar. Licensed under the
+ *            GNU General Public License v3.0 or later (see LICENSE).
+ */
+
 #include "SysTick.h"
 
 #include <avr/io.h>
 #include <avr/interrupt.h>
 #include <util/atomic.h>
 
-static volatile uint32_t s_millis = 0;
+static volatile uint32_t s_millis = 0;	///< Millisecond counter, incremented by the Timer2 ISR.
 
 void SysTick::begin() {
 	uint8_t sreg = SREG;
@@ -26,6 +37,7 @@ uint32_t SysTick::millis() {
 	return m;
 }
 
+/** @brief Timer2 compare-match A interrupt: advances the millisecond counter. */
 ISR(TIMER2_COMPA_vect) {
 	s_millis++;
 }

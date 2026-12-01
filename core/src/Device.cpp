@@ -1,3 +1,14 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * @file    Device.cpp
+ * @brief   Implementation of wt::Device.
+ * @ingroup core
+ *
+ * @author    Soner Ayar
+ * @copyright Copyright (C) 2024-2026 Soner Ayar. Licensed under the
+ *            GNU General Public License v3.0 or later (see LICENSE).
+ */
+
 #include "wt/Device.h"
 
 #include <algorithm>
@@ -29,7 +40,7 @@ void Device::reset() {
 }
 
 //----------------------------------------------------------------------
-// Gonderme
+// Sending
 //----------------------------------------------------------------------
 uint8_t Device::send(uint8_t type, const uint8_t* payload, uint8_t len) {
     uint8_t frame[WT_MAX_FRAME];
@@ -77,12 +88,12 @@ uint8_t Device::setTelemetryPeriod(uint16_t ms) {
 }
 
 //----------------------------------------------------------------------
-// Zaman
+// Time
 //----------------------------------------------------------------------
 void Device::tick(uint64_t nowMs) {
     m_now = nowMs;
 
-    // Cevapsiz komutlar
+    // Unanswered commands
     for (auto it = m_pending.begin(); it != m_pending.end();) {
         if (m_now - it->sentAt >= m_commandTimeoutMs) {
             const uint8_t type = it->type;
@@ -93,13 +104,13 @@ void Device::tick(uint64_t nowMs) {
         }
     }
 
-    // Baglanti canliligi
+    // Link liveness
     if (m_linkUp && m_now - m_lastRx >= m_linkTimeoutMs) {
         setLink(false);
     }
 
-    // Keep-alive: baglanti varken de yokken de periyodik ping
-    // (yokken: cihaz takilinca kendiliginden baglanti kurulur)
+    // Keep-alive: ping periodically whether the link is up or down
+    // (while down: the link comes up by itself when the device is plugged in)
     if (m_transport.isOpen() && m_keepAliveMs && m_now - m_lastTx >= m_keepAliveMs) {
         const bool pingPending = std::any_of(m_pending.begin(), m_pending.end(),
             [](const Pending& p) { return p.type == WT_CMD_PING; });
@@ -108,7 +119,7 @@ void Device::tick(uint64_t nowMs) {
 }
 
 //----------------------------------------------------------------------
-// Alma
+// Receiving
 //----------------------------------------------------------------------
 void Device::onBytes(const uint8_t* data, size_t len) {
     for (size_t i = 0; i < len; ++i) {
@@ -135,7 +146,7 @@ void Device::handleFrame(const wt_frame_t& f) {
     m_lastRx = m_now;
     const bool wasUp = m_linkUp;
     setLink(true);
-    if (!wasUp && !m_info) requestInfo();   // yeni baglantida cihazi tani
+    if (!wasUp && !m_info) requestInfo();   // identify the device on a new link
 
     switch (f.type) {
     case WT_MSG_ACK: {
@@ -143,7 +154,7 @@ void Device::handleFrame(const wt_frame_t& f) {
         if (!wt_decode_ack(f.payload, f.len, &a)) break;
         auto it = std::find_if(m_pending.begin(), m_pending.end(),
             [&](const Pending& p) { return p.seq == f.seq && p.type == a.cmd; });
-        if (it == m_pending.end()) break;   // gec gelen / zaten zaman asimina dusmus
+        if (it == m_pending.end()) break;   // late, or already timed out
         m_pending.erase(it);
         if (onCommandResult) onCommandResult(a.cmd, static_cast<AckStatus>(a.status));
         break;
@@ -177,7 +188,7 @@ void Device::handleFrame(const wt_frame_t& f) {
         tm.state = static_cast<DeviceState>(t.state);
         tm.mode = static_cast<TestMode>(t.mode);
         m_lastTelemetry = tm;
-        setState(tm.state, tm.mode);    // STATE mesaji kaybolsa bile durum tutarli kalir
+        setState(tm.state, tm.mode);    // keeps the state consistent even if a STATE message is lost
         if (onTelemetry) onTelemetry(tm);
         break;
     }

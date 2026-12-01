@@ -1,24 +1,36 @@
-/*
- * wt_protocol.c
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/**
+ * @file    wt_protocol.c
+ * @brief   Implementation of the serial protocol (CRC, framing, parser, payloads).
+ * @ingroup protocol
  *
- * Bkz. wt_protocol.h. Firmware ve core ortak kodu.
+ * @author    Soner Ayar
+ * @copyright Copyright (C) 2024-2026 Soner Ayar. Licensed under the
+ *            GNU General Public License v3.0 or later (see LICENSE).
+ *
+ * Shared by the firmware and the PC core. See wt_protocol.h for the frame
+ * format and the public API.
  */
 
 #include "wt_protocol.h"
 #include <string.h>
 
 /*----------------------------------------------------------------------------
- * Little-endian yardimcilar
+ * Little-endian helpers
  *--------------------------------------------------------------------------*/
+
+/** @brief Store @p v at @p p as little-endian u16. */
 static void put_u16(uint8_t* p, uint16_t v) {
 	p[0] = (uint8_t)(v & 0xFF);
 	p[1] = (uint8_t)(v >> 8);
 }
 
+/** @brief Read a little-endian u16 from @p p. */
 static uint16_t get_u16(const uint8_t* p) {
 	return (uint16_t)(p[0] | ((uint16_t)p[1] << 8));
 }
 
+/** @brief Store @p v at @p p as little-endian u32. */
 static void put_u32(uint8_t* p, uint32_t v) {
 	p[0] = (uint8_t)(v);
 	p[1] = (uint8_t)(v >> 8);
@@ -26,6 +38,7 @@ static void put_u32(uint8_t* p, uint32_t v) {
 	p[3] = (uint8_t)(v >> 24);
 }
 
+/** @brief Read a little-endian u32 from @p p. */
 static uint32_t get_u32(const uint8_t* p) {
 	return (uint32_t)p[0]
 		| ((uint32_t)p[1] << 8)
@@ -33,13 +46,19 @@ static uint32_t get_u32(const uint8_t* p) {
 		| ((uint32_t)p[3] << 24);
 }
 
-/* float: IEEE-754 32 bit (AVR, x86, ARM hepsinde ayni), bit deseni u32 olarak tasinir */
+/**
+ * @brief Store a float at @p p.
+ *
+ * Floats are IEEE-754 binary32 on AVR, x86 and ARM alike, so the bit pattern
+ * is copied into a u32 and transmitted little-endian.
+ */
 static void put_f32(uint8_t* p, float v) {
 	uint32_t u;
 	memcpy(&u, &v, 4);
 	put_u32(p, u);
 }
 
+/** @brief Read a float stored by put_f32(). */
 static float get_f32(const uint8_t* p) {
 	uint32_t u = get_u32(p);
 	float v;
@@ -68,7 +87,7 @@ uint16_t wt_crc16(const uint8_t* data, size_t len) {
 }
 
 /*----------------------------------------------------------------------------
- * Cerceve
+ * Framing
  *--------------------------------------------------------------------------*/
 size_t wt_frame_encode(uint8_t type, uint8_t seq,
 					   const uint8_t* payload, uint8_t len,
@@ -88,14 +107,15 @@ size_t wt_frame_encode(uint8_t type, uint8_t seq,
 	return (size_t)(WT_HEADER_SIZE + len + WT_CRC_SIZE);
 }
 
+/** @brief Parser state machine states (stored in wt_parser_t::state). */
 enum {
-	PS_SOF = 0,
-	PS_LEN,
-	PS_TYPE,
-	PS_SEQ,
-	PS_PAYLOAD,
-	PS_CRC_LO,
-	PS_CRC_HI
+	PS_SOF = 0,		/**< Waiting for the SOF byte. */
+	PS_LEN,		/**< Expecting LEN. */
+	PS_TYPE,		/**< Expecting TYPE. */
+	PS_SEQ,		/**< Expecting SEQ. */
+	PS_PAYLOAD,		/**< Receiving payload bytes. */
+	PS_CRC_LO,		/**< Expecting the CRC low byte. */
+	PS_CRC_HI		/**< Expecting the CRC high byte. */
 };
 
 void wt_parser_init(wt_parser_t* p) {
@@ -115,7 +135,7 @@ int wt_parser_feed(wt_parser_t* p, uint8_t b) {
 	case PS_LEN:
 		if (b > WT_MAX_PAYLOAD) {
 			p->lengthErrors++;
-			/* bu bayt yeni bir SOF olabilir */
+			/* this byte might be the start of a new frame */
 			p->state = PS_SOF;
 			if (b == WT_SOF) { p->crc = 0xFFFF; p->state = PS_LEN; }
 			break;
@@ -165,7 +185,7 @@ int wt_parser_feed(wt_parser_t* p, uint8_t b) {
 }
 
 /*----------------------------------------------------------------------------
- * Payload'lar
+ * Payloads
  *--------------------------------------------------------------------------*/
 uint8_t wt_encode_ack(const wt_ack_t* m, uint8_t* out) {
 	out[0] = m->cmd;

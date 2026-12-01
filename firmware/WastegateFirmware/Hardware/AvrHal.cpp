@@ -1,3 +1,14 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * @file    AvrHal.cpp
+ * @brief   Implementation of AvrHal.
+ * @ingroup firmware_hal
+ *
+ * @author    Soner Ayar
+ * @copyright Copyright (C) 2024-2026 Soner Ayar. Licensed under the
+ *            GNU General Public License v3.0 or later (see LICENSE).
+ */
+
 #include "AvrHal.h"
 #include "Board.h"
 #include "MotorDriver.h"

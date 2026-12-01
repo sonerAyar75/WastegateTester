@@ -1,14 +1,14 @@
-/*
- * Hal.h - donanim soyutlama katmani (Hardware Abstraction Layer).
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * @file    Hal.h
+ * @brief   Hardware Abstraction Layer interface used by the application.
+ * @ingroup firmware_app
  *
- * Uygulama (App) donanima sadece bu arayuz uzerinden erisir. Boylece ayni
- * uygulama kodu:
- *   - AVR'de      -> AvrHal     (firmware/Hardware/AvrHal.*)
- *   - PC'de       -> SimHal     (core: SimulatedDevice)
- *   - baska kartta-> yeni bir Hal gerceklestirmesi
- * ile calisir.
+ * @author    Soner Ayar
+ * @copyright Copyright (C) 2024-2026 Soner Ayar. Licensed under the
+ *            GNU General Public License v3.0 or later (see LICENSE).
  *
- * C++98 uyumlu (Atmel Studio 7 / avr-gcc 5.4).
+ * Written in C++98 so that it builds with Atmel Studio 7 / avr-gcc 5.4.
  */
 
 #ifndef WT_FW_HAL_H_
@@ -16,31 +16,64 @@
 
 #include <stdint.h>
 
+/** @brief Firmware application layer (shared by the AVR firmware and the PC simulator). */
 namespace wtfw {
 
+/**
+ * @brief Abstract hardware interface of the application.
+ *
+ * wtfw::App accesses the hardware only through this interface, so the same
+ * application code runs:
+ *  - on the AVR, with @c AvrHal (firmware/WastegateFirmware/Hardware/AvrHal.*),
+ *  - on the PC, with the simulator HAL inside wt::SimulatedDevice,
+ *  - on any other board, with a new implementation of this class.
+ */
 class Hal {
 public:
 
-	/* Monoton artan zaman, ms */
+	/**
+	 * @brief  Monotonic time.
+	 * @return Milliseconds since start-up.
+	 */
 	virtual uint32_t millis() = 0;
 
-	/* Pozisyon sensorunun ortalamasi alinmis ADC degeri, 0..1023 */
+	/**
+	 * @brief  Read the position sensor.
+	 * @return Averaged ADC value of the position sensor, 0..1023.
+	 */
 	virtual uint16_t readPositionAdc() = 0;
 
-	/* Motor cikisi.
-	 * drive: wt_drive_t (COAST / CW / CCW / BRAKE)
-	 * pwmPercent: 0..100 (COAST'ta yok sayilir) */
+	/**
+	 * @brief Drive the motor.
+	 * @param drive       Drive state, see #wt_drive_t (COAST / CW / CCW / BRAKE).
+	 * @param pwmPercent  Duty cycle 0..100; ignored for COAST.
+	 */
 	virtual void setMotor(uint8_t drive, uint8_t pwmPercent) = 0;
 
-	/* Son cagridan bu yana biriken encoder adimlari (+ / -). Atomik okunup sifirlanir. */
+	/**
+	 * @brief  Fetch and clear the accumulated encoder steps.
+	 *
+	 * The counter is read and reset atomically.
+	 * @return Signed number of steps since the previous call.
+	 */
 	virtual int8_t takeEncoderSteps() = 0;
 
-	/* Seri porta yaz (bloklamadan veya kisa sure bloklayarak) */
+	/**
+	 * @brief Write bytes to the serial port.
+	 *
+	 * Implementations must not block, or block only briefly.
+	 * @param data  Bytes to send.
+	 * @param len   Number of bytes.
+	 */
 	virtual void serialWrite(const uint8_t* data, uint8_t len) = 0;
 
 protected:
-	/* Sanal degil + protected: Hal isaretcisi uzerinden silinemez; boylece
-	 * AVR'de operator delete gerekmez (dinamik bellek kullanilmiyor). */
+	/**
+	 * @brief Protected, non-virtual destructor.
+	 *
+	 * Objects cannot be deleted through a Hal pointer, so the AVR build needs
+	 * no @c operator @c delete (no dynamic memory is used).
+	 */
 	~Hal() {}
 };
 

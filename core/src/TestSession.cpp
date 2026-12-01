@@ -1,3 +1,14 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * @file    TestSession.cpp
+ * @brief   Implementation of wt::TestSession.
+ * @ingroup core
+ *
+ * @author    Soner Ayar
+ * @copyright Copyright (C) 2024-2026 Soner Ayar. Licensed under the
+ *            GNU General Public License v3.0 or later (see LICENSE).
+ */
+
 #include "wt/TestSession.h"
 
 #include <algorithm>
@@ -84,7 +95,7 @@ TestResult TestSession::evaluate(const TestCriteria& c) const {
 }
 
 void TestSession::writeCsv(std::ostream& os) const {
-    // Ayrac ';' - Turkce Excel'de dogrudan acilir
+    // ';' separator: opens directly in Excel with Turkish regional settings
     os << "time_ms;target_pct;position_pct;error_pct;adc_raw;sensor_v;pwm_pct;drive;state;mode\n";
     os << std::fixed;
     for (const auto& t : m_samples) {
@@ -104,7 +115,7 @@ void TestSession::writeCsv(std::ostream& os) const {
 bool TestSession::saveCsv(const std::string& path) const {
     std::ofstream f(path, std::ios::binary);
     if (!f) return false;
-    f << "\xEF\xBB\xBF";   // UTF-8 BOM: Excel Turkce karakterleri dogru gostersin
+    f << "\xEF\xBB\xBF";   // UTF-8 BOM so that Excel shows Turkish characters correctly
     writeCsv(f);
     return bool(f);
 }

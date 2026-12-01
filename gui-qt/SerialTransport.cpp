@@ -1,3 +1,14 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * @file    SerialTransport.cpp
+ * @brief   Implementation of SerialTransport.
+ * @ingroup gui
+ *
+ * @author    Soner Ayar
+ * @copyright Copyright (C) 2024-2026 Soner Ayar. Licensed under the
+ *            GNU General Public License v3.0 or later (see LICENSE).
+ */
+
 #include "SerialTransport.h"
 
 SerialTransport::SerialTransport(QObject* parent)
@@ -34,8 +45,8 @@ bool SerialTransport::open(const QString& portName, qint32 baud, QString* error)
         if (error) *error = m_port.errorString();
         return false;
     }
-    // Not: Arduino Mega port acilinca DTR ile resetlenir; bootloader ~1-2 s surer.
-    // Device keep-alive ping'i ile cihaz hazir olunca baglanti kendiliginden kurulur.
+    // Note: the Arduino Mega is reset through DTR when the port is opened; the bootloader takes ~1-2 s.
+    // The keep-alive ping of wt::Device brings the link up by itself once the device is ready.
     return true;
 }
 

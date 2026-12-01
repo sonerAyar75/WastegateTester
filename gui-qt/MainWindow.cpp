@@ -1,10 +1,23 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * @file    MainWindow.cpp
+ * @brief   Implementation of MainWindow.
+ * @ingroup gui
+ *
+ * @author    Soner Ayar
+ * @copyright Copyright (C) 2024-2026 Soner Ayar. Licensed under the
+ *            GNU General Public License v3.0 or later (see LICENSE).
+ *
+ * @note User-visible texts are Turkish and wrapped in tr() for translation.
+ */
+
 #include "MainWindow.h"
 #include "PlotWidget.h"
 #ifdef WT_HAS_SERIALPORT
 #include "SerialTransport.h"
 #include <QSerialPortInfo>
 #else
-// Qt Serial Port yokken m_serial hic olusturulmaz; unique_ptr icin tam tip gerekli.
+// Without Qt Serial Port m_serial is never created, but unique_ptr needs a complete type.
 class SerialTransport : public wt::ITransport {
 public:
     bool isOpen() const override { return false; }
@@ -30,10 +43,12 @@ public:
 #include <QVBoxLayout>
 
 namespace {
+/// Port list entry that selects the built-in simulator ("Simulator (no device)").
 const QString kSimulatorItem = QStringLiteral("Simülatör (cihazsız)");
-constexpr int kTickMs = 20;
-constexpr uint16_t kTelemetryPeriodMs = 50;
+constexpr int kTickMs = 20;                     ///< Period of MainWindow::tick(), ms.
+constexpr uint16_t kTelemetryPeriodMs = 50;     ///< Telemetry period requested from the device, ms.
 
+/// Convert a UTF-8 C string from the core to a QString.
 QString qs(const char* s) { return QString::fromUtf8(s); }
 }
 
@@ -96,11 +111,11 @@ MainWindow::MainWindow(QWidget* parent)
 }
 
 MainWindow::~MainWindow() {
-    m_device.reset();   // transport'tan once
+    m_device.reset();   // before the transports
 }
 
 //======================================================================
-// Arayuz kurulumu
+// UI construction
 //======================================================================
 QWidget* MainWindow::buildConnectionBar() {
     auto* w = new QWidget;
@@ -261,7 +276,7 @@ QWidget* MainWindow::buildResultPanel() {
 }
 
 //======================================================================
-// Baglanti
+// Connection
 //======================================================================
 void MainWindow::refreshPorts() {
     const QString current = m_portCombo->currentText();
@@ -285,7 +300,7 @@ void MainWindow::refreshPorts() {
 
 void MainWindow::watchPorts() {
 #ifdef WT_HAS_SERIALPORT
-    if (m_device) return;   // bagliyken listeye dokunma
+    if (m_device) return;   // do not touch the list while connected
     QStringList ports;
     for (const auto& info : QSerialPortInfo::availablePorts()) ports << info.portName();
     if (ports == m_knownPorts) return;
@@ -297,7 +312,7 @@ void MainWindow::watchPorts() {
     refreshPorts();
     if (!added.isEmpty()) {
         log(tr("Yeni port: %1").arg(added.join(", ")));
-        if (simulatorSelected) {    // kullanici bir port secmemisse yeni takilani one cikar
+        if (simulatorSelected) {    // if the user has not chosen a port, preselect the new one
             const int idx = m_portCombo->findData(added.first());
             if (idx >= 0) m_portCombo->setCurrentIndex(idx);
         }
@@ -372,7 +387,7 @@ void MainWindow::disconnectDevice() {
 }
 
 //======================================================================
-// Core olaylari
+// Core events
 //======================================================================
 void MainWindow::onLinkChanged(bool up) {
     m_linkLabel->setText(up ? tr("● Bağlı") : (m_device ? tr("● Cihaz bekleniyor") : tr("● Bağlı değil")));
@@ -408,7 +423,7 @@ void MainWindow::onStateChanged(wt::DeviceState s, wt::TestMode m) {
         m_session.begin(m);
         m_resultLabel->setText(tr("Test sürüyor..."));
         m_resultLabel->setStyleSheet("");
-        if (m != wt::TestMode::Auto) sendTargetFromUi();   // ekrandaki hedefi uygula
+        if (m != wt::TestMode::Auto) sendTargetFromUi();   // apply the target shown on screen
     } else if (s == wt::DeviceState::Idle && m_session.active()) {
         finishSession();
     }
@@ -417,7 +432,7 @@ void MainWindow::onStateChanged(wt::DeviceState s, wt::TestMode m) {
 
 void MainWindow::onCommandResult(uint8_t cmd, wt::AckStatus status) {
     if (status == wt::AckStatus::Ok) return;
-    if (cmd == WT_CMD_PING && status == wt::AckStatus::Timeout) return;  // baglanti durumu zaten gosteriliyor
+    if (cmd == WT_CMD_PING && status == wt::AckStatus::Timeout) return;  // the link state is already shown
     log(tr("%1: %2").arg(qs(wt::commandName(cmd)), qs(wt::toString(status))));
 }
 
@@ -448,8 +463,8 @@ void MainWindow::finishSession() {
     const wt::TestResult r = m_session.evaluate(c);
     m_hasResult = !m_session.samples().empty();
 
-    // GECTI/KALDI sadece otomatik testte anlamli: manuel/sensor testte hedefi
-    // kullanici degistirdigi icin her adim "hata" gibi gorunur.
+    // PASS/FAIL is only meaningful for the automatic test: in manual/sensor
+    // tests the user moves the target, so every step looks like an "error".
     const bool judged = m_session.mode() == wt::TestMode::Auto;
     const QString verdict = !judged ? tr("Tamamlandı")
                                     : (r.passed ? tr("GEÇTİ") : tr("KALDI"));

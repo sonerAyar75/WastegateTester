@@ -1,3 +1,14 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+/**
+ * @file    MotorDriver.cpp
+ * @brief   Implementation of MotorDriver and its interrupt handlers.
+ * @ingroup firmware_hal
+ *
+ * @author    Soner Ayar
+ * @copyright Copyright (C) 2024-2026 Soner Ayar. Licensed under the
+ *            GNU General Public License v3.0 or later (see LICENSE).
+ */
+
 #include "Board.h"
 #include "MotorDriver.h"
 #include "../../../protocol/wt_protocol.h"
@@ -19,8 +30,8 @@ void MotorDriver::begin() {
 	uint8_t sreg = SREG;
 	cli();
 
-	MOTOR_IN_DDR |= MOTOR_IN_MASK;			// IN1..IN4 cikis
-	BIT_CLR(ENC_DDR, ENC_CLK_BIT);			// encoder giris
+	MOTOR_IN_DDR |= MOTOR_IN_MASK;			// IN1..IN4 outputs
+	BIT_CLR(ENC_DDR, ENC_CLK_BIT);			// encoder inputs
 	BIT_CLR(ENC_DDR, ENC_DT_BIT);
 
 	initTimer1();
@@ -33,7 +44,7 @@ void MotorDriver::begin() {
 
 //*************************************
 // Timer1 - Mode 9, phase & frequency correct PWM, TOP = OCR1A
-// f = 16 MHz / (2 * 1 * PWM_TOP) = 20 kHz, cikis OC1B (PB6 / D12)
+// f = 16 MHz / (2 * 1 * PWM_TOP) = 20 kHz, output OC1B (PB6 / D12)
 //*************************************
 void MotorDriver::initTimer1() {
 	BIT_SET(MOTOR_EN_DDR, MOTOR_EN_BIT);
@@ -47,30 +58,30 @@ void MotorDriver::initTimer1() {
 }
 
 //*************************************
-// ADC - free running, kesmeli, AVcc referans, /128 (125 kHz)
-// Her zaman acik: bosta da telemetri gelir.
+// ADC - free running, interrupt driven, AVcc reference, /128 (125 kHz)
+// Always on, so telemetry is available while idle as well.
 //*************************************
 void MotorDriver::initAdc() {
-	ADMUX = (1<<REFS0) | (SENSOR_ADC_CHANNEL & 0x07);			// AVcc, sag hizali
+	ADMUX = (1<<REFS0) | (SENSOR_ADC_CHANNEL & 0x07);			// AVcc, right adjusted
 	ADCSRB = 0;												// free running, MUX5 = 0
-	DIDR0 = (uint8_t)(1 << SENSOR_ADC_CHANNEL);				// dijital giris tamponu kapali
+	DIDR0 = (uint8_t)(1 << SENSOR_ADC_CHANNEL);				// digital input buffer disabled
 	ADCSRA = (1<<ADEN) | (1<<ADSC) | (1<<ADATE) | (1<<ADIE)
 	       | (1<<ADPS2) | (1<<ADPS1) | (1<<ADPS0);
 }
 
 void MotorDriver::initEncoder() {
 	_lastClk = BIT_GET(ENC_PIN, ENC_CLK_BIT);
-	EICRA |= (1<<ISC10);	//INT1: her kenar
+	EICRA |= (1<<ISC10);	//INT1: any edge
 	EIFR = (1<<INTF1);
 	EIMSK |= (1<<INT1);
 }
 
 //*************************************
 // L298N
-//   COAST : IN hepsi LOW, PWM 0       -> motor serbest
-//   CW    : IN1/IN3 HIGH, IN2/IN4 LOW -> pozisyon artar
+//   COAST : all IN LOW, PWM 0         -> motor free-wheels
+//   CW    : IN1/IN3 HIGH, IN2/IN4 LOW -> position increases
 //   CCW   : IN1/IN3 LOW,  IN2/IN4 HIGH
-//   BRAKE : IN hepsi HIGH, PWM %100   -> hizli fren
+//   BRAKE : all IN HIGH, PWM 100 %    -> fast brake
 //*************************************
 void MotorDriver::setOutput(uint8_t drive, uint8_t pwmPercent) {
 	if (pwmPercent > PWM_PERCENT_MAX) pwmPercent = PWM_PERCENT_MAX;
@@ -83,7 +94,7 @@ void MotorDriver::setOutput(uint8_t drive, uint8_t pwmPercent) {
 	default:             in = 0; pwmPercent = 0; break;		// COAST
 	}
 
-	// dort pin ayni anda degisir (gecis aninda kopru kisa devre durumu olusmaz)
+	// all four pins change at once (no shoot-through state during the transition)
 	MOTOR_IN_PORT = (uint8_t)((MOTOR_IN_PORT & ~MOTOR_IN_MASK) | in);
 	OCR1B = PWM_PERCENT_TO_DUTY(pwmPercent);
 }
@@ -117,7 +128,7 @@ void MotorDriver::onAdcSample(uint16_t value) {
 	}
 }
 
-// Ilk firmware ile ayni yon mantigi
+// Same direction logic as the first firmware
 void MotorDriver::onEncoderEdge() {
 	uint8_t clk = BIT_GET(ENC_PIN, ENC_CLK_BIT);
 	if (clk != _lastClk) {
@@ -130,10 +141,12 @@ void MotorDriver::onEncoderEdge() {
 	}
 }
 
+/** @brief ADC conversion complete: pass the sample to the motor driver. */
 ISR(ADC_vect) {
-	motorDriver.onAdcSample(ADC);	// ADCL sonra ADCH okunur (derleyici sirayi korur)
+	motorDriver.onAdcSample(ADC);	// ADCL is read before ADCH (the compiler keeps the order)
 }
 
+/** @brief External interrupt INT1 (encoder CLK edge). */
 ISR(INT1_vect) {
 	motorDriver.onEncoderEdge();
 }
