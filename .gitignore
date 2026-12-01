@@ -29,3 +29,6 @@ CMakeUserPresets.json
 
 # Recorded test data
 *.csv
+
+# Generated API documentation (doxygen Doxyfile)
+docs/api/

@@ -1,0 +1,131 @@
+# Doxyfile - API documentation of WastegateTester
+#
+# Usage (from the repository root):
+#     doxygen Doxyfile
+# or through CMake:
+#     cmake --build build --target docs
+#
+# Output: docs/api/html/index.html
+# Only settings that differ from the Doxygen defaults are listed here;
+# run "doxygen -x Doxyfile" to see them, or "doxygen -g" for a full template.
+
+#---------------------------------------------------------------------------
+# Project
+#---------------------------------------------------------------------------
+PROJECT_NAME           = "WastegateTester"
+PROJECT_NUMBER         = "2.0"
+PROJECT_BRIEF          = "Wastegate & Sensor Tester: AVR firmware, shared protocol, C++ core and Qt GUI"
+OUTPUT_DIRECTORY       = docs/api
+CREATE_SUBDIRS         = NO
+OUTPUT_LANGUAGE        = English
+
+#---------------------------------------------------------------------------
+# Input
+#---------------------------------------------------------------------------
+INPUT                  = docs/doxygen/mainpage.md \
+                         docs/doxygen/groups.dox \
+                         docs/MIMARI.md \
+                         docs/PROTOKOL.md \
+                         protocol \
+                         firmware-app \
+                         firmware/WastegateFirmware \
+                         core \
+                         gui-qt \
+                         tests
+INPUT_ENCODING         = UTF-8
+FILE_PATTERNS          = *.h *.c *.cpp *.md *.dox
+RECURSIVE              = YES
+EXCLUDE_PATTERNS       = */build/* */.vs/* */Debug/* */Release/*
+USE_MDFILE_AS_MAINPAGE = docs/doxygen/mainpage.md
+IMAGE_PATH             = docs
+FULL_PATH_NAMES        = YES
+STRIP_FROM_PATH        = .
+# Note: do not list the folders that contain main.cpp here; with Doxygen 1.9.8
+# that breaks the path-qualified "@file" names used to tell the two apart.
+STRIP_FROM_INC_PATH    = core/include \
+                         protocol \
+                         firmware-app \
+                         firmware/WastegateFirmware/Hardware \
+                         firmware/WastegateFirmware/Menu
+
+#---------------------------------------------------------------------------
+# Extraction
+#---------------------------------------------------------------------------
+EXTRACT_ALL            = NO
+EXTRACT_PRIVATE        = YES
+EXTRACT_STATIC         = YES
+EXTRACT_ANON_NSPACES   = YES
+HIDE_UNDOC_MEMBERS     = NO
+HIDE_UNDOC_CLASSES     = NO
+INTERNAL_DOCS          = NO
+CASE_SENSE_NAMES       = NO
+SORT_MEMBER_DOCS       = NO
+DISTRIBUTE_GROUP_DOC   = YES
+TYPEDEF_HIDES_STRUCT   = NO
+BUILTIN_STL_SUPPORT    = YES
+MARKDOWN_SUPPORT       = YES
+TOC_INCLUDE_HEADINGS   = 3
+
+#---------------------------------------------------------------------------
+# Preprocessor
+# ISR() is an avr-libc macro; expanding it gives every interrupt handler its
+# own name instead of a set of overloaded "ISR" functions.
+#---------------------------------------------------------------------------
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+SEARCH_INCLUDES        = YES
+INCLUDE_PATH           = protocol firmware-app core/include
+PREDEFINED             = __DOXYGEN__ \
+                         WT_HAS_SERIALPORT=1 \
+                         "ISR(vector)=void vector(void)" \
+                         "Q_OBJECT="
+
+#---------------------------------------------------------------------------
+# Warnings
+#---------------------------------------------------------------------------
+QUIET                  = YES
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_IF_INCOMPLETE_DOC = YES
+WARN_NO_PARAMDOC       = NO
+WARN_AS_ERROR          = NO
+WARN_FORMAT            = "$file:$line: $text"
+WARN_LOGFILE           =
+
+#---------------------------------------------------------------------------
+# Source browsing
+#---------------------------------------------------------------------------
+SOURCE_BROWSER         = YES
+INLINE_SOURCES         = NO
+STRIP_CODE_COMMENTS    = NO
+REFERENCED_BY_RELATION = YES
+REFERENCES_RELATION    = YES
+VERBATIM_HEADERS       = YES
+
+#---------------------------------------------------------------------------
+# Output
+#---------------------------------------------------------------------------
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+GENERATE_TREEVIEW      = YES
+HTML_DYNAMIC_SECTIONS  = YES
+SEARCHENGINE           = YES
+GENERATE_LATEX         = NO
+GENERATE_XML           = NO
+
+#---------------------------------------------------------------------------
+# Diagrams (Graphviz "dot"; without it Doxygen prints a warning and skips the graphs)
+#---------------------------------------------------------------------------
+CLASS_GRAPH            = YES
+HAVE_DOT               = YES
+DOT_IMAGE_FORMAT       = svg
+INTERACTIVE_SVG        = YES
+COLLABORATION_GRAPH    = YES
+GROUP_GRAPHS           = YES
+INCLUDE_GRAPH          = YES
+INCLUDED_BY_GRAPH      = YES
+CALL_GRAPH             = NO
+CALLER_GRAPH           = NO
+DOT_MULTI_TARGETS      = YES

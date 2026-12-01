@@ -1,9 +1,10 @@
-# wt_core - platformdan bagimsiz C++17 core (Qt / .NET bagimliligi yok)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# wt_core - platform-independent C++17 core (no Qt / .NET dependency)
 #
-# Icerir:
-#   - protocol/      : firmware ile ORTAK protokol (C99)
-#   - firmware-app/  : firmware ile ORTAK uygulama katmani (C++98) -> simulator bunu calistirir
-#   - core/          : PC tarafi (Device, TestSession, SimulatedDevice ...)
+# Contents:
+#   - protocol/      : protocol SHARED with the firmware (C99)
+#   - firmware-app/  : application layer SHARED with the firmware (C++98) -> run by the simulator
+#   - core/          : PC side (Device, TestSession, SimulatedDevice ...)
 
 add_library(wt_core STATIC
     ../protocol/wt_protocol.c

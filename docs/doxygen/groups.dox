@@ -1,0 +1,52 @@
+/**
+ * @defgroup protocol Serial protocol
+ * @brief Framed serial protocol (C99) shared by the firmware and the PC.
+ *
+ * Frame format, CRC, streaming parser and payload encoders. Compiled
+ * unchanged into the AVR firmware and the PC core. See also the
+ * protocol reference in docs/PROTOKOL.md.
+ */
+
+/**
+ * @defgroup firmware_app Firmware application layer
+ * @brief Hardware-independent application (C++98) shared by the firmware and the simulator.
+ *
+ * wtfw::App implements the command table, the test flow and all timing;
+ * wtfw::PositionController implements the PID loop. The hardware is reached
+ * only through wtfw::Hal.
+ */
+
+/**
+ * @defgroup firmware AVR firmware
+ * @brief Firmware for the Arduino Mega 2560 (ATmega2560), built with Atmel Studio 7.
+ */
+
+/**
+ * @defgroup firmware_hal Hardware layer
+ * @ingroup firmware
+ * @brief Register-level drivers and the wtfw::Hal implementation for the board.
+ *
+ * Replaces the Arduino core: UART0, SysTick (Timer2), LCD, motor driver
+ * (Timer1 PWM, ADC, encoder) and the pin map in Board.h.
+ */
+
+/**
+ * @defgroup firmware_menu LCD menu
+ * @ingroup firmware
+ * @brief Main loop, button handling, menu pages and test screens.
+ */
+
+/**
+ * @defgroup core PC core library
+ * @brief Platform-independent C++17 library (no Qt): device model, test sessions, simulator.
+ */
+
+/**
+ * @defgroup gui Qt desktop application
+ * @brief Qt 6 Widgets user interface built on the core library.
+ */
+
+/**
+ * @defgroup tests Tests
+ * @brief Unit and integration tests of the protocol, the application layer and the core.
+ */

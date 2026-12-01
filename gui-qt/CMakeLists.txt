@@ -1,8 +1,9 @@
-# Qt Serial Port istege bagli: kurulu degilse arayuz sadece simulatorle derlenir.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Qt Serial Port is optional: without it the GUI is built with the simulator only.
 # (Qt Maintenance Tool -> Qt 6.x -> Additional Libraries -> Qt Serial Port)
 find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
-# Ayri ve REQUIRED'siz arama: Qt Creator'in paket yardimcisi (maintenance_tool_provider)
-# OPTIONAL_COMPONENTS'i de zorunlu sayip yapilandirmayi durduruyor.
+# Separate search without REQUIRED: Qt Creator's package helper (maintenance_tool_provider)
+# treats OPTIONAL_COMPONENTS as required and would stop the configuration.
 find_package(Qt6SerialPort QUIET)
 
 qt_standard_project_setup()
