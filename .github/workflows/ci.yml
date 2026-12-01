@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Build the PC core and the Qt GUI, run the tests and check that the
+# API documentation builds without warnings.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build qt6-base-dev libqt6serialport6-dev libgl-dev
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DWT_BUILD_DOCS=OFF
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  firmware:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install AVR toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-avr avr-libc
+
+      # Same source list as the Atmel Studio project (WastegateFirmware.cppproj)
+      - name: Build firmware (ATmega2560)
+        working-directory: firmware/WastegateFirmware
+        run: |
+          set -e
+          FLAGS="-mmcu=atmega2560 -DF_CPU=16000000UL -DNDEBUG -Os -funsigned-char -funsigned-bitfields -ffunction-sections -fdata-sections -fpack-struct -fshort-enums -Wall"
+          SOURCES=$(grep -o 'Compile Include="[^"]*\.\(c\|cpp\)"' WastegateFirmware.cppproj | sed 's/.*="//;s/"//;s/\\/\//g' | tr -d '\r')
+          OBJS=""
+          for f in $SOURCES; do
+            o="/tmp/$(echo "$f" | tr '/.' '__').o"
+            case "$f" in
+              *.c) avr-gcc $FLAGS -std=gnu99 -c "$f" -o "$o" ;;
+              *)   avr-g++ $FLAGS -std=gnu++11 -fno-exceptions -fno-rtti -fno-threadsafe-statics -c "$f" -o "$o" ;;
+            esac
+            OBJS="$OBJS $o"
+          done
+          avr-g++ -mmcu=atmega2560 -Wl,--gc-sections $OBJS -lm -o WastegateFirmware.elf
+          avr-objcopy -O ihex -R .eeprom WastegateFirmware.elf WastegateFirmware.hex
+          avr-size WastegateFirmware.elf
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-hex
+          path: firmware/WastegateFirmware/WastegateFirmware.hex
+
+  docs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Doxygen
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y doxygen graphviz
+
+      - name: Build documentation (warnings are errors)
+        run: |
+          doxygen Doxyfile 2> doxygen-warnings.log
+          cat doxygen-warnings.log
+          test ! -s doxygen-warnings.log
