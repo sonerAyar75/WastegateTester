@@ -1,0 +1,10 @@
+# Normalize line endings in the repository; check out with the platform default.
+* text=auto
+
+# Atmel/Microchip Studio and Visual Studio project files expect CRLF.
+*.atsln   text eol=crlf
+*.cppproj text eol=crlf
+
+# Binary files
+*.png     binary
+*.pdsprj  binary

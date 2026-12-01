@@ -1,0 +1,18 @@
+# Atmel / Microchip Studio
+.vs/
+*.atsuo
+Debug/
+Release/
+
+# Build outputs
+*.o
+*.d
+*.elf
+*.map
+*.lss
+*.srec
+*.eep
+
+# Proteus backups
+*.pdsbak
+Project Backups/
