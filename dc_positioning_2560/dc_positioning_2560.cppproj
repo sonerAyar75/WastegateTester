@@ -155,117 +155,131 @@
     </ToolchainSettings>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="abi.cpp">
+    <Compile Include="include\abi.cpp">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="adc.cpp">
+    <Compile Include="include\Arduino.h">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="adc.h">
+    <Compile Include="include\binary.h">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="Arduino.h">
+    <Compile Include="include\CDC.cpp">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="binary.h">
+    <Compile Include="include\Client.h">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="CDC.cpp">
+    <Compile Include="include\HardwareSerial.cpp">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="Client.h">
+    <Compile Include="include\HardwareSerial.h">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="gpio_2560.cpp">
+    <Compile Include="include\HardwareSerial0.cpp">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="gpio_2560.h">
+    <Compile Include="include\HardwareSerial1.cpp">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="HardwareSerial.cpp">
+    <Compile Include="include\HardwareSerial2.cpp">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="HardwareSerial.h">
+    <Compile Include="include\HardwareSerial3.cpp">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="HardwareSerial0.cpp">
+    <Compile Include="include\HardwareSerial_private.h">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="HardwareSerial1.cpp">
+    <Compile Include="include\hooks.c">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="HardwareSerial2.cpp">
+    <Compile Include="include\IPAddress.cpp">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="HardwareSerial3.cpp">
+    <Compile Include="include\IPAddress.h">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="HardwareSerial_private.h">
+    <Compile Include="include\pins_arduino.h">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="hooks.c">
+    <Compile Include="include\Print.cpp">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="io_data.h">
+    <Compile Include="include\Print.h">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="IPAddress.cpp">
+    <Compile Include="include\Printable.h">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="IPAddress.h">
+    <Compile Include="include\Stream.cpp">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="LiquidCrystal.cpp">
+    <Compile Include="include\Stream.h">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="LiquidCrystal.h">
+    <Compile Include="include\USBAPI.h">
+      <SubType>compile</SubType>
+    </Compile>
+    <Compile Include="include\WCharacter.h">
+      <SubType>compile</SubType>
+    </Compile>
+    <Compile Include="include\wiring.c">
+      <SubType>compile</SubType>
+    </Compile>
+    <Compile Include="include\wiring_analog.c">
+      <SubType>compile</SubType>
+    </Compile>
+    <Compile Include="include\wiring_digital.c">
+      <SubType>compile</SubType>
+    </Compile>
+    <Compile Include="include\wiring_private.h">
+      <SubType>compile</SubType>
+    </Compile>
+    <Compile Include="include\WString.cpp">
+      <SubType>compile</SubType>
+    </Compile>
+    <Compile Include="include\WString.h">
+      <SubType>compile</SubType>
+    </Compile>
+    <Compile Include="Hardware\adc.cpp">
+      <SubType>compile</SubType>
+    </Compile>
+    <Compile Include="Hardware\adc.h">
+      <SubType>compile</SubType>
+    </Compile>
+    <Compile Include="Hardware\LiquidCrystal.cpp">
+      <SubType>compile</SubType>
+    </Compile>
+    <Compile Include="Hardware\LiquidCrystal.h">
       <SubType>compile</SubType>
     </Compile>
     <Compile Include="main.cpp">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="pins_arduino.h">
+    <Compile Include="Menu\Item.cpp">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="Print.cpp">
+    <Compile Include="Menu\Item.h">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="Print.h">
+    <Compile Include="Menu\Manager.cpp">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="Printable.h">
+    <Compile Include="Menu\Manager.h">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="Stream.cpp">
+    <Compile Include="Menu\Page.cpp">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="Stream.h">
+    <Compile Include="Menu\Page.h">
       <SubType>compile</SubType>
     </Compile>
-    <Compile Include="USBAPI.h">
-      <SubType>compile</SubType>
-    </Compile>
-    <Compile Include="WCharacter.h">
-      <SubType>compile</SubType>
-    </Compile>
-    <Compile Include="wiring.c">
-      <SubType>compile</SubType>
-    </Compile>
-    <Compile Include="wiring_analog.c">
-      <SubType>compile</SubType>
-    </Compile>
-    <Compile Include="wiring_digital.c">
-      <SubType>compile</SubType>
-    </Compile>
-    <Compile Include="wiring_private.h">
-      <SubType>compile</SubType>
-    </Compile>
-    <Compile Include="WString.cpp">
-      <SubType>compile</SubType>
-    </Compile>
-    <Compile Include="WString.h">
-      <SubType>compile</SubType>
-    </Compile>
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="include" />
+    <Folder Include="Menu" />
+    <Folder Include="Hardware" />
   </ItemGroup>
   <Import Project="$(AVRSTUDIO_EXE_PATH)\\Vs\\Compiler.targets" />
 </Project>
