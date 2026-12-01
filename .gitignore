@@ -4,7 +4,7 @@
 Debug/
 Release/
 
-# Build outputs
+# AVR build outputs
 *.o
 *.d
 *.elf
@@ -16,3 +16,16 @@ Release/
 # Proteus backups
 *.pdsbak
 Project Backups/
+
+# Qt Creator / CMake
+build/
+build-*/
+out/
+.qtcreator/
+.vscode/
+*.user
+CMakeLists.txt.user*
+CMakeUserPresets.json
+
+# Recorded test data
+*.csv
