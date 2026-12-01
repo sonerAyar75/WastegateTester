@@ -61,14 +61,14 @@ void Page::show(){
 /**
  * @brief  Short LCD name of a drive state.
  * @param  d #wt_drive_t value.
- * @return Static string ("Fren" = brake, "Serbest" = coast).
+ * @return Static string.
  */
 static const char* driveName(uint8_t d){
 	switch(d){
 		case WT_DRIVE_CW:    return "CW";
 		case WT_DRIVE_CCW:   return "CCW";
-		case WT_DRIVE_BRAKE: return "Fren";
-		default:             return "Serbest";
+		case WT_DRIVE_BRAKE: return "Brake";
+		default:             return "Coast";
 	}
 }
 
@@ -90,15 +90,15 @@ void TestPage::printLine(uint8_t row, const char* text){
 void TestPage::show(const wtfw::App& app){
 	char buf[LCD_COLS + 1];
 
-	if(app.state() == WT_STATE_PARKING) printLine(0, "PARK EDILIYOR...");
+	if(app.state() == WT_STATE_PARKING) printLine(0, "PARKING...");
 	else printLine(0, _title);
 
 	int16_t t = app.targetX10();
-	snprintf(buf, sizeof(buf), "Hedef : %3d.%d %%", t / 10, t % 10);
+	snprintf(buf, sizeof(buf), "Target  : %3d.%d %%", t / 10, t % 10);
 	printLine(1, buf);
 
 	int16_t p = app.positionX10();
-	snprintf(buf, sizeof(buf), "Konum : %3d.%d %%", p / 10, p % 10);
+	snprintf(buf, sizeof(buf), "Position: %3d.%d %%", p / 10, p % 10);
 	printLine(2, buf);
 
 	printDetail(app);
@@ -115,12 +115,12 @@ SensorTestPage::SensorTestPage() : TestPage("SENSOR TEST"){}
 void SensorTestPage::printDetail(const wtfw::App& app){
 	char buf[LCD_COLS + 1];
 	uint16_t mv = app.sensorMilliVolt();
-	snprintf(buf, sizeof(buf), "Sensor: %u.%03u V", mv / 1000, mv % 1000);
+	snprintf(buf, sizeof(buf), "Sensor  : %u.%03u V", mv / 1000, mv % 1000);
 	printLine(3, buf);
 }
 
 Page mainPage(mainPageItems, mainPageSize);					///< Main menu.
 Page wastegatePage(wastegatePageItems, wastegatePageSize);	///< Wastegate test menu.
-TestPage manualTestPage("MANUEL TEST");					///< Screen of the manual test.
-TestPage autoTestPage("OTOMATIK TEST");					///< Screen of the automatic test.
+TestPage manualTestPage("MANUAL TEST");					///< Screen of the manual test.
+TestPage autoTestPage("AUTOMATIC TEST");					///< Screen of the automatic test.
 SensorTestPage sensorTestPage;							///< Screen of the sensor test.

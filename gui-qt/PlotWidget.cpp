@@ -98,9 +98,9 @@ void PlotWidget::paintEvent(QPaintEvent*) {
     p.setPen(QPen(targetColor, 2, Qt::DashLine));
     p.drawLine(lg + QPointF(0, 6), lg + QPointF(18, 6));
     p.setPen(palette().text().color());
-    p.drawText(lg + QPointF(22, 10), tr("Hedef"));
+    p.drawText(lg + QPointF(22, 10), tr("Target"));
     p.setPen(QPen(positionColor, 2));
     p.drawLine(lg + QPointF(80, 6), lg + QPointF(98, 6));
     p.setPen(palette().text().color());
-    p.drawText(lg + QPointF(102, 10), tr("Pozisyon"));
+    p.drawText(lg + QPointF(102, 10), tr("Position"));
 }

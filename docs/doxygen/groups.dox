@@ -4,7 +4,7 @@
  *
  * Frame format, CRC, streaming parser and payload encoders. Compiled
  * unchanged into the AVR firmware and the PC core. See also the
- * protocol reference in docs/PROTOKOL.md.
+ * protocol reference in docs/PROTOCOL.md.
  */
 
 /**

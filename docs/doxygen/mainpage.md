@@ -121,9 +121,9 @@ class and include diagrams.
 
 ## Further reading
 
-- Protocol reference (Turkish): docs/PROTOKOL.md
-- Architecture and extension guide (Turkish): docs/MIMARI.md
-- Project README (Turkish): README.md
+- Protocol reference: docs/PROTOCOL.md
+- Architecture and extension guide: docs/ARCHITECTURE.md
+- Project README: README.md
 
 ## License
 

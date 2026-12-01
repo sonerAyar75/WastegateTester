@@ -16,8 +16,6 @@
  *    sensor tests, parking, encoder input, locally started tests, invalid
  *    commands, PID read/write, timeouts and link loss.
  *  - wt::TestSession: evaluation and CSV export.
- *
- * @note Test names and console output are in Turkish.
  */
 
 #include "wt/Device.h"
@@ -41,12 +39,12 @@ static int g_checks = 0;    ///< Number of executed checks.
 
 /// Record a check; print file, line and expression if @p cond is false.
 #define CHECK(cond) do { ++g_checks; if (!(cond)) { ++g_failed; \
-    std::printf("  HATA %s:%d: %s\n", __FILE__, __LINE__, #cond); } } while (0)
+    std::printf("  FAILED %s:%d: %s\n", __FILE__, __LINE__, #cond); } } while (0)
 
 /// Check that @p a is within @p tol of @p b.
 #define CHECK_NEAR(a, b, tol) do { ++g_checks; const double _a = (a), _b = (b); \
     if (std::fabs(_a - _b) > (tol)) { ++g_failed; \
-    std::printf("  HATA %s:%d: %s = %.3f, beklenen %.3f +- %.3f\n", __FILE__, __LINE__, #a, _a, _b, double(tol)); } } while (0)
+    std::printf("  FAILED %s:%d: %s = %.3f, expected %.3f +- %.3f\n", __FILE__, __LINE__, #a, _a, _b, double(tol)); } } while (0)
 
 /// A registered test: name and body.
 struct TestCase {
@@ -81,13 +79,13 @@ static std::vector<uint8_t> frame(uint8_t type, uint8_t seq, const uint8_t* payl
 }
 
 /// @test CRC-16/CCITT-FALSE of "123456789" equals the reference value 0x29B1.
-TEST(crc16_bilinen_deger) {
+TEST(crc16_known_value) {
     const char* s = "123456789";
     CHECK(wt_crc16(reinterpret_cast<const uint8_t*>(s), 9) == 0x29B1);  // CRC-16/CCITT-FALSE
 }
 
 /// @test A frame encoded with wt_frame_encode() is decoded unchanged by the parser.
-TEST(cerceve_gidis_donus) {
+TEST(frame_round_trip) {
     uint8_t payload[WT_MAX_PAYLOAD];
     for (int i = 0; i < WT_MAX_PAYLOAD; ++i) payload[i] = uint8_t(i * 7);
 
@@ -104,7 +102,7 @@ TEST(cerceve_gidis_donus) {
 }
 
 /// @test The parser skips garbage, invalid lengths and bad CRCs and recovers on the next valid frame.
-TEST(parser_bozuk_veriden_toparlanir) {
+TEST(parser_recovers_from_corrupt_data) {
     const uint8_t pl[2] = {1, 2};
     std::vector<uint8_t> stream = {0x00, 0xA5, 0xFF, 0x13, 0xA5};   // garbage + invalid length
     auto bad = frame(WT_MSG_ACK, 1, pl, 2);
@@ -122,7 +120,7 @@ TEST(parser_bozuk_veriden_toparlanir) {
 }
 
 /// @test Telemetry payload round trip; multi-byte fields are little-endian.
-TEST(telemetri_kodlama) {
+TEST(telemetry_encoding) {
     wt_telemetry_t a{};
     a.timeMs = 0xDEADBEEF; a.targetX10 = 575; a.positionX10 = -12; a.adcRaw = 1023;
     a.sensorMilliVolt = 4995; a.pwmPercent = 100; a.drive = WT_DRIVE_CCW;
@@ -141,7 +139,7 @@ TEST(telemetri_kodlama) {
 }
 
 /// @test PID payload round trip.
-TEST(pid_kodlama) {
+TEST(pid_encoding) {
     wt_pid_t a{5.0f, 0.00036f, 0.00012f}, b{};
     uint8_t buf[WT_PID_SIZE];
     CHECK(wt_decode_pid(buf, wt_encode_pid(&a, buf), &b) == 1);
@@ -197,7 +195,7 @@ struct Rig {
 };
 
 /// @test The link comes up by itself, the device is identified (INFO) and telemetry flows without timeouts.
-TEST(baglanti_kurulur_ve_cihaz_tanınır) {
+TEST(link_comes_up_and_device_is_identified) {
     Rig r;
     r.run(1000);
     CHECK(r.link);
@@ -212,7 +210,7 @@ TEST(baglanti_kurulur_ve_cihaz_tanınır) {
 }
 
 /// @test Manual test: SET_TARGET is rejected while idle, accepted while running, and the position settles at the target.
-TEST(manuel_test_hedefe_gider) {
+TEST(manual_test_reaches_target) {
     Rig r;
     r.run(200);
     CHECK(r.device.setTarget(60) != 0 || true);
@@ -244,7 +242,7 @@ TEST(manuel_test_hedefe_gider) {
 }
 
 /// @test Stopping a manual test enters PARKING, ramps the target down and moves the motor down.
-TEST(manuel_test_durunca_park_eder) {
+TEST(manual_test_parks_when_stopped) {
     Rig r;
     r.run(200);
     r.device.startTest(wt::TestMode::Sensor);
@@ -269,7 +267,7 @@ TEST(manuel_test_durunca_park_eder) {
 }
 
 /// @test Automatic test sweeps the target, rejects SET_TARGET and stops (brakes) immediately.
-TEST(otomatik_test_supurur_ve_hemen_durur) {
+TEST(auto_test_sweeps_and_stops_immediately) {
     Rig r;
     r.run(200);
     wt::TestSession session;
@@ -296,11 +294,11 @@ TEST(otomatik_test_supurur_ve_hemen_durur) {
     const auto st = session.stats(1.0);
     CHECK(st.samples > 50);
     CHECK(st.minSensorV > 0.5 && st.maxSensorV < 5.0);
-    std::printf("  bilgi: otomatik test RMS hata %.2f %%, maks %.2f %%\n", st.rmsError, st.maxAbsError);
+    std::printf("  info: automatic test RMS error %.2f %%, max %.2f %%\n", st.rmsError, st.maxAbsError);
 }
 
 /// @test Encoder steps change the target only during manual and sensor tests and are clamped to the range.
-TEST(encoder_sadece_manuel_ve_sensor_testte_hedefi_degistirir) {
+TEST(encoder_changes_target_only_in_manual_and_sensor_tests) {
     Rig r;
     r.run(200);
     auto& sim = r.transport.device();
@@ -321,7 +319,7 @@ TEST(encoder_sadece_manuel_ve_sensor_testte_hedefi_degistirir) {
 }
 
 /// @test A test started from the LCD menu (App::startTest) is reported to the PC, which can then control it.
-TEST(cihazda_yerel_baslatilan_test_pc_ye_bildirilir) {
+TEST(locally_started_test_is_reported_to_pc) {
     // The LCD menu calls App::startTest; the PC must see it via STATE / telemetry
     Rig r;
     r.run(200);
@@ -340,7 +338,7 @@ TEST(cihazda_yerel_baslatilan_test_pc_ye_bildirilir) {
 }
 
 /// @test Unknown commands and wrong payload lengths are answered with the proper ACK status.
-TEST(bilinmeyen_komut_ve_hatali_uzunluk) {
+TEST(unknown_command_and_bad_length) {
     Rig r;
     r.run(200);
     std::vector<std::pair<uint8_t, uint8_t>> acks;
@@ -365,7 +363,7 @@ TEST(bilinmeyen_komut_ve_hatali_uzunluk) {
 }
 
 /// @test PID gains can be read and written; negative or non-finite gains are rejected.
-TEST(pid_okunur_yazilir_gecersiz_reddedilir) {
+TEST(pid_read_write_and_invalid_rejected) {
     Rig r;
     std::vector<wt::PidGains> got;
     r.device.onPid = [&](const wt::PidGains& g) { got.push_back(g); };
@@ -392,7 +390,7 @@ TEST(pid_okunur_yazilir_gecersiz_reddedilir) {
 }
 
 /// @test If the device stops answering, commands time out and the link goes down; it recovers when the device answers again.
-TEST(cihaz_cevap_vermezse_zaman_asimi_ve_baglanti_kopar) {
+TEST(unresponsive_device_times_out_and_link_drops) {
     Rig r;
     r.run(500);
     CHECK(r.link);
@@ -409,7 +407,7 @@ TEST(cihaz_cevap_vermezse_zaman_asimi_ve_baglanti_kopar) {
 }
 
 /// @test With the transport closed a command fails immediately with Timeout.
-TEST(port_kapaliyken_komut_hemen_basarisiz) {
+TEST(command_fails_immediately_when_port_closed) {
     wt::SimulatorTransport t;
     wt::Device d(t);
     wt::AckStatus res = wt::AckStatus::Ok;
@@ -420,7 +418,7 @@ TEST(port_kapaliyken_komut_hemen_basarisiz) {
 }
 
 /// @test wt::TestSession statistics, PASS/FAIL evaluation and CSV export.
-TEST(test_degerlendirme_ve_csv) {
+TEST(test_evaluation_and_csv) {
     wt::TestSession s;
     s.begin(wt::TestMode::Manual);
     for (uint32_t i = 0; i < 300; ++i) {
@@ -462,10 +460,10 @@ TEST(test_degerlendirme_ve_csv) {
 int main() {
     for (const auto& t : tests()) {
         const int before = g_failed;
-        std::printf("[ CALISIYOR ] %s\n", t.name);
+        std::printf("[ RUN  ] %s\n", t.name);
         t.fn();
-        std::printf("[ %s ] %s\n", g_failed == before ? "  GECTI  " : "  KALDI  ", t.name);
+        std::printf("[ %s ] %s\n", g_failed == before ? "  OK  " : " FAIL ", t.name);
     }
-    std::printf("\n%zu test, %d kontrol, %d hata\n", tests().size(), g_checks, g_failed);
+    std::printf("\n%zu tests, %d checks, %d failures\n", tests().size(), g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

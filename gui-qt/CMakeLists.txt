@@ -27,8 +27,8 @@ if(TARGET Qt6::SerialPort)
     target_compile_definitions(WastegateTesterGui PRIVATE WT_HAS_SERIALPORT=1)
     message(STATUS "WastegateTester: Qt Serial Port bulundu - seri port destegi acik")
 else()
-    message(WARNING "WastegateTester: Qt Serial Port BULUNAMADI - arayuz sadece simulatorle calisacak. "
-                    "Gercek cihaz icin Qt Maintenance Tool'dan 'Qt Serial Port' modulunu kurun.")
+    message(WARNING "WastegateTester: Qt Serial Port NOT FOUND - the GUI will work with the simulator only. "
+                    "For a real device install the 'Qt Serial Port' module with the Qt Maintenance Tool.")
 endif()
 
 set_target_properties(WastegateTesterGui PROPERTIES

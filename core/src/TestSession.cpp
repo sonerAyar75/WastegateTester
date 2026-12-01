@@ -79,23 +79,23 @@ TestResult TestSession::evaluate(const TestCriteria& c) const {
     };
 
     if (r.stats.samples == 0) {
-        r.reasons.push_back("Değerlendirilecek örnek yok");
+        r.reasons.push_back("No samples to evaluate");
     } else {
         if (r.stats.maxAbsError > c.maxAbsError)
-            r.reasons.push_back("Maks. hata " + fmt(r.stats.maxAbsError) + " % > " + fmt(c.maxAbsError) + " %");
+            r.reasons.push_back("Max. error " + fmt(r.stats.maxAbsError) + " % > " + fmt(c.maxAbsError) + " %");
         if (r.stats.rmsError > c.maxRmsError)
-            r.reasons.push_back("RMS hata " + fmt(r.stats.rmsError) + " % > " + fmt(c.maxRmsError) + " %");
+            r.reasons.push_back("RMS error " + fmt(r.stats.rmsError) + " % > " + fmt(c.maxRmsError) + " %");
         if (r.stats.minSensorV < c.minSensorV)
-            r.reasons.push_back("Sensör min " + fmt(r.stats.minSensorV) + " V < " + fmt(c.minSensorV) + " V");
+            r.reasons.push_back("Sensor min " + fmt(r.stats.minSensorV) + " V < " + fmt(c.minSensorV) + " V");
         if (r.stats.maxSensorV > c.maxSensorV)
-            r.reasons.push_back("Sensör maks " + fmt(r.stats.maxSensorV) + " V > " + fmt(c.maxSensorV) + " V");
+            r.reasons.push_back("Sensor max " + fmt(r.stats.maxSensorV) + " V > " + fmt(c.maxSensorV) + " V");
     }
     r.passed = r.reasons.empty();
     return r;
 }
 
 void TestSession::writeCsv(std::ostream& os) const {
-    // ';' separator: opens directly in Excel with Turkish regional settings
+    // ';' separator: opens directly in Excel with regional settings that use a decimal comma
     os << "time_ms;target_pct;position_pct;error_pct;adc_raw;sensor_v;pwm_pct;drive;state;mode\n";
     os << std::fixed;
     for (const auto& t : m_samples) {
@@ -115,7 +115,7 @@ void TestSession::writeCsv(std::ostream& os) const {
 bool TestSession::saveCsv(const std::string& path) const {
     std::ofstream f(path, std::ios::binary);
     if (!f) return false;
-    f << "\xEF\xBB\xBF";   // UTF-8 BOM so that Excel shows Turkish characters correctly
+    f << "\xEF\xBB\xBF";   // UTF-8 BOM so that Excel detects the encoding
     writeCsv(f);
     return bool(f);
 }

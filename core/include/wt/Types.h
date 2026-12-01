@@ -84,13 +84,13 @@ struct PidGains {
     float kd = 0;   ///< Derivative gain.
 };
 
-/** @brief Display name of a test mode (Turkish UI text). @param m Mode. @return Static UTF-8 string. */
+/** @brief Display name of a test mode. @param m Mode. @return Static string, e.g. "Manual". */
 const char* toString(TestMode m);
-/** @brief Display name of a device state (Turkish UI text). @param s State. @return Static UTF-8 string. */
+/** @brief Display name of a device state. @param s State. @return Static string, e.g. "Running". */
 const char* toString(DeviceState s);
-/** @brief Display name of a drive state (Turkish UI text). @param d Drive state. @return Static UTF-8 string. */
+/** @brief Display name of a drive state. @param d Drive state. @return Static string, e.g. "Brake". */
 const char* toString(Drive d);
-/** @brief Display text of a command result (Turkish UI text). @param s Status. @return Static UTF-8 string. */
+/** @brief Display text of a command result. @param s Status. @return Static string, e.g. "Timeout". */
 const char* toString(AckStatus s);
 /** @brief Protocol name of a command, e.g. "START_TEST". @param cmd Command type (@c WT_CMD_*). @return Static string, "?" if unknown. */
 const char* commandName(uint8_t cmd);

@@ -24,8 +24,8 @@ OUTPUT_LANGUAGE        = English
 #---------------------------------------------------------------------------
 INPUT                  = docs/doxygen/mainpage.md \
                          docs/doxygen/groups.dox \
-                         docs/MIMARI.md \
-                         docs/PROTOKOL.md \
+                         docs/ARCHITECTURE.md \
+                         docs/PROTOCOL.md \
                          protocol \
                          firmware-app \
                          firmware/WastegateFirmware \

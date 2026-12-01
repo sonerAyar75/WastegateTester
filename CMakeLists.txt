@@ -9,12 +9,12 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_C_STANDARD 99)
 
-option(WT_BUILD_GUI   "Qt arayuzunu derle"  ON)
-option(WT_BUILD_TESTS "Core testlerini derle" ON)
+option(WT_BUILD_GUI   "Build the Qt GUI"  ON)
+option(WT_BUILD_TESTS "Build the core tests" ON)
 option(WT_BUILD_DOCS  "Add the 'docs' target (Doxygen API documentation)" ON)
 
 if(MSVC)
-    # Source files are UTF-8 (Turkish UI strings)
+    # Source files are UTF-8
     add_compile_options(/utf-8)
 endif()
 

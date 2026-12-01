@@ -8,7 +8,7 @@
  * @copyright Copyright (C) 2024-2026 Soner Ayar. Licensed under the
  *            GNU General Public License v3.0 or later (see LICENSE).
  *
- * @note User-visible texts are Turkish and wrapped in tr() for translation.
+ * @note User-visible texts are wrapped in tr() so that they can be translated.
  */
 
 #include "MainWindow.h"
@@ -43,8 +43,8 @@ public:
 #include <QVBoxLayout>
 
 namespace {
-/// Port list entry that selects the built-in simulator ("Simulator (no device)").
-const QString kSimulatorItem = QStringLiteral("Simülatör (cihazsız)");
+/// Port list entry that selects the built-in simulator.
+const QString kSimulatorItem = QStringLiteral("Simulator (no device)");
 constexpr int kTickMs = 20;                     ///< Period of MainWindow::tick(), ms.
 constexpr uint16_t kTelemetryPeriodMs = 50;     ///< Telemetry period requested from the device, ms.
 
@@ -55,7 +55,7 @@ QString qs(const char* s) { return QString::fromUtf8(s); }
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent)
 {
-    setWindowTitle(tr("Wastegate & Sensör Test Cihazı"));
+    setWindowTitle(tr("Wastegate & Sensor Tester"));
 
     auto* central = new QWidget(this);
     auto* root = new QVBoxLayout(central);
@@ -103,10 +103,10 @@ MainWindow::MainWindow(QWidget* parent)
     m_portWatch.start(1500);
     updateControls();
 #ifdef WT_HAS_SERIALPORT
-    log(tr("Hazır. Port seçip Bağlan'a basın (cihaz yoksa Simülatör'ü seçin)."));
+    log(tr("Ready. Select a port and press Connect (choose Simulator if no device is attached)."));
 #else
-    log(tr("UYARI: Qt Serial Port modülü olmadan derlendi - sadece Simülatör kullanılabilir. "
-           "Gerçek cihaz için Qt Maintenance Tool'dan 'Qt Serial Port' kurup projeyi yeniden derleyin."));
+    log(tr("WARNING: built without the Qt Serial Port module - only the Simulator is available. "
+           "For a real device install 'Qt Serial Port' with the Qt Maintenance Tool and rebuild."));
 #endif
 }
 
@@ -124,10 +124,10 @@ QWidget* MainWindow::buildConnectionBar() {
 
     m_portCombo = new QComboBox;
     m_portCombo->setMinimumWidth(220);
-    auto* refresh = new QPushButton(tr("Yenile"));
+    auto* refresh = new QPushButton(tr("Refresh"));
     m_baudCombo = new QComboBox;
     for (int b : {115200, 57600, 38400, 9600}) m_baudCombo->addItem(QString::number(b), b);
-    m_connectButton = new QPushButton(tr("Bağlan"));
+    m_connectButton = new QPushButton(tr("Connect"));
     m_linkLabel = new QLabel;
     m_infoLabel = new QLabel;
 
@@ -151,10 +151,10 @@ QWidget* MainWindow::buildTestPanel() {
     auto* g = new QGroupBox(tr("Test"));
     auto* l = new QGridLayout(g);
 
-    m_manualButton = new QPushButton(tr("Manuel"));
-    m_autoButton = new QPushButton(tr("Otomatik"));
-    m_sensorButton = new QPushButton(tr("Sensör"));
-    m_stopButton = new QPushButton(tr("Durdur"));
+    m_manualButton = new QPushButton(tr("Manual"));
+    m_autoButton = new QPushButton(tr("Automatic"));
+    m_sensorButton = new QPushButton(tr("Sensor"));
+    m_stopButton = new QPushButton(tr("Stop"));
     m_stopButton->setStyleSheet("font-weight: bold;");
 
     l->addWidget(m_manualButton, 0, 0);
@@ -172,7 +172,7 @@ QWidget* MainWindow::buildTestPanel() {
     m_targetSpin->setSingleStep(0.5);
     m_targetSpin->setSuffix(" %");
 
-    l->addWidget(new QLabel(tr("Hedef:")), 2, 0);
+    l->addWidget(new QLabel(tr("Target:")), 2, 0);
     l->addWidget(m_targetSlider, 2, 1);
     l->addWidget(m_targetSpin, 2, 2);
 
@@ -203,21 +203,21 @@ QWidget* MainWindow::buildTestPanel() {
 }
 
 QWidget* MainWindow::buildValuesPanel() {
-    auto* g = new QGroupBox(tr("Canlı değerler"));
+    auto* g = new QGroupBox(tr("Live values"));
     auto* f = new QFormLayout(g);
     auto mk = [] {
         auto* l = new QLabel("-");
         l->setStyleSheet("font-family: monospace; font-size: 11pt;");
         return l;
     };
-    m_valTarget = mk();   f->addRow(tr("Hedef:"), m_valTarget);
-    m_valPosition = mk(); f->addRow(tr("Pozisyon:"), m_valPosition);
-    m_valError = mk();    f->addRow(tr("Hata:"), m_valError);
-    m_valSensor = mk();   f->addRow(tr("Sensör:"), m_valSensor);
+    m_valTarget = mk();   f->addRow(tr("Target:"), m_valTarget);
+    m_valPosition = mk(); f->addRow(tr("Position:"), m_valPosition);
+    m_valError = mk();    f->addRow(tr("Error:"), m_valError);
+    m_valSensor = mk();   f->addRow(tr("Sensor:"), m_valSensor);
     m_valAdc = mk();      f->addRow(tr("ADC:"), m_valAdc);
     m_valPwm = mk();      f->addRow(tr("PWM:"), m_valPwm);
-    m_valDrive = mk();    f->addRow(tr("Yön:"), m_valDrive);
-    m_valState = mk();    f->addRow(tr("Durum:"), m_valState);
+    m_valDrive = mk();    f->addRow(tr("Drive:"), m_valDrive);
+    m_valState = mk();    f->addRow(tr("State:"), m_valState);
     return g;
 }
 
@@ -237,8 +237,8 @@ QWidget* MainWindow::buildPidPanel() {
     l->addWidget(new QLabel("Kp"), 0, 0); l->addWidget(m_kp, 0, 1);
     l->addWidget(new QLabel("Ki"), 1, 0); l->addWidget(m_ki, 1, 1);
     l->addWidget(new QLabel("Kd"), 2, 0); l->addWidget(m_kd, 2, 1);
-    m_pidRead = new QPushButton(tr("Cihazdan oku"));
-    m_pidWrite = new QPushButton(tr("Cihaza yaz"));
+    m_pidRead = new QPushButton(tr("Read from device"));
+    m_pidWrite = new QPushButton(tr("Write to device"));
     l->addWidget(m_pidRead, 3, 0);
     l->addWidget(m_pidWrite, 3, 1);
 
@@ -251,7 +251,7 @@ QWidget* MainWindow::buildPidPanel() {
 }
 
 QWidget* MainWindow::buildResultPanel() {
-    auto* g = new QGroupBox(tr("Test sonucu"));
+    auto* g = new QGroupBox(tr("Test result"));
     auto* l = new QFormLayout(g);
     const wt::TestCriteria def;
 
@@ -264,10 +264,10 @@ QWidget* MainWindow::buildResultPanel() {
 
     m_resultLabel = new QLabel("-");
     m_resultLabel->setWordWrap(true);
-    m_csvButton = new QPushButton(tr("CSV olarak kaydet..."));
+    m_csvButton = new QPushButton(tr("Save as CSV..."));
 
-    l->addRow(tr("Maks. hata ≤"), m_critMaxErr);
-    l->addRow(tr("RMS hata ≤"), m_critRms);
+    l->addRow(tr("Max. error ≤"), m_critMaxErr);
+    l->addRow(tr("RMS error ≤"), m_critRms);
     l->addRow(m_resultLabel);
     l->addRow(m_csvButton);
 
@@ -311,7 +311,7 @@ void MainWindow::watchPorts() {
 
     refreshPorts();
     if (!added.isEmpty()) {
-        log(tr("Yeni port: %1").arg(added.join(", ")));
+        log(tr("New port: %1").arg(added.join(", ")));
         if (simulatorSelected) {    // if the user has not chosen a port, preselect the new one
             const int idx = m_portCombo->findData(added.first());
             if (idx >= 0) m_portCombo->setCurrentIndex(idx);
@@ -332,16 +332,16 @@ void MainWindow::attachDevice(wt::ITransport& transport) {
     m_device->onCommandResult = [this](uint8_t c, wt::AckStatus s) { onCommandResult(c, s); };
     m_device->onLinkChanged = [this](bool up) { onLinkChanged(up); };
     m_device->onInfo = [this](const wt::DeviceInfo& i) {
-        m_infoLabel->setText(tr("FW %1.%2 (build %3) · protokol v%4 · PWM %5 kHz")
+        m_infoLabel->setText(tr("FW %1.%2 (build %3) · protocol v%4 · PWM %5 kHz")
             .arg(i.fwMajor).arg(i.fwMinor).arg(i.fwBuild).arg(i.protocolVersion).arg(i.pwmFreqKHz));
         if (i.protocolVersion != WT_PROTOCOL_VERSION)
-            log(tr("UYARI: cihaz protokol sürümü %1, arayüz %2 bekliyor.").arg(i.protocolVersion).arg(WT_PROTOCOL_VERSION));
+            log(tr("WARNING: device protocol version is %1, the application expects %2.").arg(i.protocolVersion).arg(WT_PROTOCOL_VERSION));
     };
     m_device->onPid = [this](const wt::PidGains& g) {
         m_kp->setValue(g.kp); m_ki->setValue(g.ki); m_kd->setValue(g.kd);
-        log(tr("PID okundu: Kp=%1 Ki=%2 Kd=%3").arg(g.kp).arg(g.ki).arg(g.kd));
+        log(tr("PID read: Kp=%1 Ki=%2 Kd=%3").arg(g.kp).arg(g.ki).arg(g.kd));
     };
-    m_device->onDeviceError = [this](uint8_t code) { log(tr("Cihaz hatası: kod %1").arg(code)); };
+    m_device->onDeviceError = [this](uint8_t code) { log(tr("Device error: code %1").arg(code)); };
     m_device->tick(quint64(m_clock.elapsed()));
 }
 
@@ -354,22 +354,22 @@ void MainWindow::connectDevice() {
         m_sim->open();
         m_lastSimMs = m_clock.elapsed();
         attachDevice(*m_sim);
-        log(tr("Simülatöre bağlanıldı."));
+        log(tr("Connected to the simulator."));
     } else {
 #ifdef WT_HAS_SERIALPORT
         m_serial = std::make_unique<SerialTransport>();
         QString err;
         if (!m_serial->open(portName, m_baudCombo->currentData().toInt(), &err)) {
-            log(tr("%1 açılamadı: %2").arg(portName, err));
+            log(tr("Could not open %1: %2").arg(portName, err));
             m_serial.reset();
             return;
         }
         connect(m_serial.get(), &SerialTransport::portLost, this, [this](const QString& reason) {
-            log(tr("Port kayboldu: %1").arg(reason));
+            log(tr("Port lost: %1").arg(reason));
             QTimer::singleShot(0, this, &MainWindow::disconnectDevice);
         });
         attachDevice(*m_serial);
-        log(tr("%1 açıldı, cihaz bekleniyor...").arg(portName));
+        log(tr("%1 opened, waiting for the device...").arg(portName));
 #endif
     }
     updateControls();
@@ -382,7 +382,7 @@ void MainWindow::disconnectDevice() {
     m_sim.reset();
     m_infoLabel->clear();
     onLinkChanged(false);
-    log(tr("Bağlantı kesildi."));
+    log(tr("Disconnected."));
     updateControls();
 }
 
@@ -390,14 +390,14 @@ void MainWindow::disconnectDevice() {
 // Core events
 //======================================================================
 void MainWindow::onLinkChanged(bool up) {
-    m_linkLabel->setText(up ? tr("● Bağlı") : (m_device ? tr("● Cihaz bekleniyor") : tr("● Bağlı değil")));
+    m_linkLabel->setText(up ? tr("● Connected") : (m_device ? tr("● Waiting for device") : tr("● Not connected")));
     m_linkLabel->setStyleSheet(up ? "color: #1a8f1a; font-weight: bold;" : "color: #b03030; font-weight: bold;");
     if (up && m_device) {
         m_device->setTelemetryPeriod(kTelemetryPeriodMs);
         m_device->requestPid();
-        log(tr("Cihazla bağlantı kuruldu."));
+        log(tr("Link to the device established."));
     } else if (!up && m_device) {
-        log(tr("Cihazdan cevap gelmiyor."));
+        log(tr("The device is not responding."));
     }
     updateControls();
 }
@@ -417,11 +417,11 @@ void MainWindow::onTelemetry(const wt::Telemetry& t) {
 }
 
 void MainWindow::onStateChanged(wt::DeviceState s, wt::TestMode m) {
-    log(tr("Durum: %1 (%2)").arg(qs(wt::toString(s)), qs(wt::toString(m))));
+    log(tr("State: %1 (%2)").arg(qs(wt::toString(s)), qs(wt::toString(m))));
 
     if (s == wt::DeviceState::Running && !m_session.active()) {
         m_session.begin(m);
-        m_resultLabel->setText(tr("Test sürüyor..."));
+        m_resultLabel->setText(tr("Test running..."));
         m_resultLabel->setStyleSheet("");
         if (m != wt::TestMode::Auto) sendTargetFromUi();   // apply the target shown on screen
     } else if (s == wt::DeviceState::Idle && m_session.active()) {
@@ -466,10 +466,10 @@ void MainWindow::finishSession() {
     // PASS/FAIL is only meaningful for the automatic test: in manual/sensor
     // tests the user moves the target, so every step looks like an "error".
     const bool judged = m_session.mode() == wt::TestMode::Auto;
-    const QString verdict = !judged ? tr("Tamamlandı")
-                                    : (r.passed ? tr("GEÇTİ") : tr("KALDI"));
+    const QString verdict = !judged ? tr("Completed")
+                                    : (r.passed ? tr("PASS") : tr("FAIL"));
 
-    QString text = tr("%1 — %2 örnek, %3 s\nmaks. hata %4 %, RMS %5 %, sensör %6–%7 V")
+    QString text = tr("%1 — %2 samples, %3 s\nmax. error %4 %, RMS %5 %, sensor %6–%7 V")
         .arg(verdict)
         .arg(r.stats.samples)
         .arg(r.stats.durationS, 0, 'f', 1)
@@ -482,7 +482,7 @@ void MainWindow::finishSession() {
 
     m_resultLabel->setText(text);
     m_resultLabel->setStyleSheet(!judged ? "" : (r.passed ? "color: #1a8f1a;" : "color: #b03030;"));
-    log(tr("Test bitti: %1").arg(text.section('\n', 0, 0)));
+    log(tr("Test finished: %1").arg(text.section('\n', 0, 0)));
     updateControls();
 }
 
@@ -490,12 +490,12 @@ void MainWindow::saveCsv() {
     const QString def = QString("test_%1_%2.csv")
         .arg(qs(wt::toString(m_session.mode())).toLower(),
              QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss"));
-    const QString path = QFileDialog::getSaveFileName(this, tr("CSV kaydet"), def, tr("CSV (*.csv)"));
+    const QString path = QFileDialog::getSaveFileName(this, tr("Save CSV"), def, tr("CSV (*.csv)"));
     if (path.isEmpty()) return;
     if (m_session.saveCsv(path.toLocal8Bit().toStdString()))
-        log(tr("Kaydedildi: %1").arg(path));
+        log(tr("Saved: %1").arg(path));
     else
-        log(tr("Kaydedilemedi: %1").arg(path));
+        log(tr("Could not save: %1").arg(path));
 }
 
 void MainWindow::updateControls() {
@@ -505,7 +505,7 @@ void MainWindow::updateControls() {
     const bool running = link && m_device->state() == wt::DeviceState::Running;
     const bool hostTarget = running && m_device->mode() != wt::TestMode::Auto;
 
-    m_connectButton->setText(connected ? tr("Bağlantıyı kes") : tr("Bağlan"));
+    m_connectButton->setText(connected ? tr("Disconnect") : tr("Connect"));
     m_portCombo->setEnabled(!connected);
     m_baudCombo->setEnabled(!connected);
 
@@ -519,7 +519,7 @@ void MainWindow::updateControls() {
     m_pidWrite->setEnabled(link);
     m_csvButton->setEnabled(m_hasResult && !m_session.active());
 
-    if (!connected) m_linkLabel->setText(tr("● Bağlı değil"));
+    if (!connected) m_linkLabel->setText(tr("● Not connected"));
 }
 
 void MainWindow::log(const QString& text) {

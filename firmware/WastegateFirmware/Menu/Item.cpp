@@ -21,8 +21,8 @@ const Item mainPageItems[] = {
 };
 
 const Item wastegatePageItems[] = {
-	{ "OTOMATiK TEST   ", _e_AUTO_TEST },
-	{ "MANUEL TEST     ", _e_MANUAL_TEST }
+	{ "AUTOMATIC TEST  ", _e_AUTO_TEST },
+	{ "MANUAL TEST     ", _e_MANUAL_TEST }
 };
 
 const uint8_t mainPageSize = ARRAY_SIZE(mainPageItems);

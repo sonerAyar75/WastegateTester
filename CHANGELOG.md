@@ -20,6 +20,8 @@ Firmware 2.0, protocol v1. The project was rewritten as **WastegateTester**.
 - Unit and integration tests (`tests/`, 16 tests).
 - English Doxygen documentation for all sources, `Doxyfile` and a CMake `docs` target.
 - GPL-3.0-or-later license, third-party notices, contributing guide and this changelog.
+- English user interface: Qt GUI, LCD menus and test screens, PASS/FAIL reasons,
+  test output and documentation (`docs/ARCHITECTURE.md`, `docs/PROTOCOL.md`).
 - GitHub Actions workflows for build/test and for publishing the API documentation.
 
 ### Changed

@@ -31,7 +31,7 @@
  *  - @b CRC  : CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF) over LEN up to the
  *              end of PAYLOAD, transmitted low byte first.
  *
- * See docs/PROTOKOL.md for the full message reference.
+ * See docs/PROTOCOL.md for the full message reference.
  */
 
 #ifndef WT_PROTOCOL_H_

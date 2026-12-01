@@ -1,65 +1,65 @@
 # WastegateTester
 
-Wastegate & Sensör Test Cihazı — **firmware + C++ core + Qt arayüz**, tek depo.
+Wastegate & Sensor Tester — **firmware + C++ core + Qt GUI** in a single repository.
 
-> **English:** Test bench for turbocharger wastegate actuators and position sensors:
-> ATmega2560 firmware, a shared serial protocol, a Qt-free C++17 core with a
-> simulator, and a Qt 6 desktop application. The API documentation is in
-> English (see [Dokümantasyon](#dokümantasyon)); licensed under
-> [GPL-3.0-or-later](LICENSE).
+Test bench for turbocharger wastegate actuators and position sensors: ATmega2560
+firmware, a shared serial protocol, a Qt-free C++17 core with a simulator, and a
+Qt 6 desktop application.
 
-- **Tek kaynak:**
-  - Protokol (`protocol/`) ve firmware uygulama mantığı (`firmware-app/`) hem AVR'de hem PC'de **aynı dosyalardan** derlenir.
-  - Simülatör, firmware'in bir benzeri değil, **kendisidir**.
-- **Core** (`core/`) saf C++17'dir ve Qt'ye bağımlı değildir. İleride Qt'li gömülü bir cihazda aynen kullanılabilir.
-- **Arayüz** (`gui-qt/`) yalnızca gösterim ve kullanıcı etkileşimi içerir.
-- **Kartsız çalışma:** Port listesinden "Simülatör (cihazsız)" seçilir.
+- **Single source:**
+  - The protocol (`protocol/`) and the firmware application logic (`firmware-app/`) are compiled **from the same files** on the AVR and on the PC.
+  - The simulator is not an imitation of the firmware, it **is** the firmware.
+- The **core** (`core/`) is plain C++17 and does not depend on Qt. It can be reused unchanged on a Qt-based embedded device later.
+- The **GUI** (`gui-qt/`) contains only display and user interaction.
+- **Working without a board:** select "Simulator (no device)" in the port list.
 
-Katmanlar ve "şunu eklemek için nereye dokunurum" rehberi için: **[docs/MIMARI.md](docs/MIMARI.md)**
+For the layers and a "where do I change what" guide, see **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
-## Klasör yapısı
+![Qt GUI connected to the built-in simulator: an automatic test sweep followed by a manual test](docs/gui_simulator.png)
+
+## Folder structure
 
 ```
 WastegateTester/
-├── protocol/                ORTAK  (C99)   paket, CRC, mesajlar
-├── firmware-app/            ORTAK  (C++98) App: komut tablosu, test akışı, zamanlama
-│   ├── wt_fw_config.h              davranış ayarları (PID, süreler, aralıklar)
-│   ├── Hal.h                       donanım arayüzü (5 fonksiyon)
-│   ├── PositionController.*        PID + sürüş kararı
+├── protocol/                SHARED (C99)   frames, CRC, messages
+├── firmware-app/            SHARED (C++98) App: command table, test flow, timing
+│   ├── wt_fw_config.h              behaviour settings (PID, timing, ranges)
+│   ├── Hal.h                       hardware interface (5 functions)
+│   ├── PositionController.*        PID + drive decision
 │   └── App.*
 ├── firmware/                AVR (Atmel Studio 7)
 │   ├── WastegateFirmware.atsln
 │   └── WastegateFirmware/
-│       ├── Hardware/   Board.h (pinler), AvrHal, MotorDriver, SysTick, Uart0, Lcd
-│       └── Menu/       LCD menüsü ve test ekranları
+│       ├── Hardware/   Board.h (pins), AvrHal, MotorDriver, SysTick, Uart0, Lcd
+│       └── Menu/       LCD menu and test screens
 ├── core/                    PC (C++17): Device, TestSession, SimulatedDevice
-├── gui-qt/                  Qt 6 Widgets arayüzü
-├── tests/                   core + firmware mantığı testleri
-├── docs/                    MIMARI.md, PROTOKOL.md, doxygen/ (API dokümantasyonu ana sayfası)
-├── Doxyfile                 Doxygen ayarları
+├── gui-qt/                  Qt 6 Widgets GUI
+├── tests/                   tests of the core and the firmware logic
+├── docs/                    ARCHITECTURE.md, PROTOCOL.md, doxygen/ (API documentation main page)
+├── Doxyfile                 Doxygen configuration
 ├── LICENSE                  GPL-3.0
-├── THIRD_PARTY_NOTICES.md   üçüncü parti yazılımlar ve lisansları
+├── THIRD_PARTY_NOTICES.md   third-party software and licenses
 ├── CONTRIBUTING.md · CHANGELOG.md
-└── .github/workflows/       CI (derleme, test, dokümantasyon) ve GitHub Pages
+└── .github/workflows/       CI (build, tests, documentation) and GitHub Pages
 ```
 
-## PC tarafı — derleme
+## PC side — building
 
-### Gereksinimler
+### Requirements
 
-- **Qt 6.2 veya üstü**, Widgets modülüyle.
-- **Qt Serial Port** modülü (*Maintenance Tool → Qt 6.x → Additional Libraries*).
-  - Kurulu değilse proje yine derlenir, ama arayüz yalnızca Simülatör'ü gösterir.
-- **CMake 3.16 veya üstü**.
-- **Derleyici:** MinGW veya MSVC.
+- **Qt 6.2 or later** with the Widgets module.
+- The **Qt Serial Port** module (*Maintenance Tool → Qt 6.x → Additional Libraries*).
+  - Without it the project still builds, but the GUI offers only the Simulator.
+- **CMake 3.16 or later**.
+- **Compiler:** MinGW or MSVC on Windows, GCC or Clang on Linux.
 
-### Qt Creator ile
+### With Qt Creator
 
-1. `CMakeLists.txt` dosyasını aç.
-2. Kit seç.
-3. **Ctrl+R** ile derle ve çalıştır.
+1. Open `CMakeLists.txt`.
+2. Select a kit.
+3. Build and run with **Ctrl+R**.
 
-### Komut satırı ile
+### From the command line
 
 ```bash
 cmake -S . -B build -DCMAKE_PREFIX_PATH=C:/Qt/6.11.1/mingw_64
@@ -67,113 +67,114 @@ cmake --build build
 ctest --test-dir build
 ```
 
-Seçenekler:
-- `-DWT_BUILD_GUI=OFF`: sadece core ve testler derlenir.
-- `-DWT_BUILD_TESTS=OFF`: testler derlenmez.
+Options:
+- `-DWT_BUILD_GUI=OFF`: build only the core and the tests.
+- `-DWT_BUILD_TESTS=OFF`: do not build the tests.
+- `-DWT_BUILD_DOCS=OFF`: do not add the `docs` target.
 
-## Firmware — derleme ve yükleme
+## Firmware — building and flashing
 
-1. **Atmel Studio 7**'de `firmware/WastegateFirmware.atsln` dosyasını aç.
-2. *Solution Explorer*'daki **Shared** klasöründe ortak dosyalar görünür. Bunlar `protocol/` ve `firmware-app/` klasörlerine **bağlantıdır**, kopya değil. Klasör yapısı bozulmamalı: `firmware/` ile bu iki klasör aynı üst klasörde durmalı.
-3. **Build** ile derle. Beklenen boyut: flash yaklaşık 12,5–13 KB (%5), RAM yaklaşık 750 B (%9).
-4. Kendi yükleme yönteminle karta yükle.
-   - Arayüz seri portu açıkken yükleme yapılamaz; önce arayüzde **Bağlantıyı kes**.
+1. Open `firmware/WastegateFirmware.atsln` in **Atmel Studio 7**.
+2. The shared files appear in the **Shared** folder in *Solution Explorer*. They are **links** to the `protocol/` and `firmware-app/` folders, not copies. Keep the folder structure intact: `firmware/` and these two folders must stay in the same parent folder.
+3. **Build**. Expected size: about 12.5–13 KB flash (5 %), about 750 B RAM (9 %).
+4. Flash the board with your usual method.
+   - Flashing is not possible while the GUI holds the serial port open; press **Disconnect** in the GUI first.
 
-Önceki firmware (`dc_positioning_2560`) bu deponun git geçmişinde duruyor: `step-01`, `step-02`, `step-03` etiketleri. Yeni firmware, `step-03`'ün pinlerini ve donanım yapısını aynen kullanıyor.
+The previous firmware (`dc_positioning_2560`) is kept in the Git history of this repository: tags `step-01`, `step-02` and `step-03`. The new firmware uses the pins and the hardware layout of `step-03` unchanged.
 
-**Arduino kütüphanesi kullanılmaz.** Donanıma doğrudan register'larla erişilir:
+**The Arduino library is not used.** The hardware is accessed directly through registers:
 
-| Dosya | Görev | Yerine geçtiği |
+| File | Task | Replaces |
 |---|---|---|
-| `Hardware/Board.h` | Pinler AVR port/bit olarak (yanında kart etiketi: D12, A9 …) | `pins_arduino.h`, `pinMode` |
-| `Hardware/Uart0.*` | USART0, kesmeli RX (64 B) / TX (128 B) tamponları | `HardwareSerial` (`Serial`) |
-| `Hardware/Lcd.*` | HD44780 4 bit, sadece yazma | `LiquidCrystal` + `Print` |
+| `Hardware/Board.h` | Pins as AVR port/bit pairs (with the board labels: D12, A9 …) | `pins_arduino.h`, `pinMode` |
+| `Hardware/Uart0.*` | USART0 with interrupt-driven RX (64 B) / TX (128 B) buffers | `HardwareSerial` (`Serial`) |
+| `Hardware/Lcd.*` | HD44780, 4-bit, write-only | `LiquidCrystal` + `Print` |
 | `Hardware/MotorDriver.*` | Timer1 PWM, ADC (free running), INT1 encoder, L298N | `digitalWrite`, `adc.*` |
-| `Hardware/SysTick.*` | Timer2 ile 1 ms zaman tabanı | `millis()` |
+| `Hardware/SysTick.*` | 1 ms time base on Timer2 | `millis()` |
 | `Hardware/CxxSupport.cpp` | `__cxa_pure_virtual` | Arduino `abi.cpp` |
 
-`F_CPU` değeri `Board.h`'de tanımlıdır ve bu dosya `util/delay.h`'tan önce dahil edilir.
+`F_CPU` is defined in `Board.h`, and this file is included before `util/delay.h`.
 
-### Firmware 2.0'da değişenler (1.56'ya göre)
+### What changed in firmware 2.0 (compared with 1.56)
 
-| Konu | Önce | Şimdi |
+| Topic | Before | Now |
 |---|---|---|
-| Kontrol | LCD menüsüne gömülü | Ortak `App` katmanında; LCD ve PC **aynı** testi görür ve kontrol eder |
-| Seri port | Yok | 115200 baud, [protokol v1](docs/PROTOKOL.md), telemetri 50 ms |
-| Kontrol döngüsü | Ana döngü ne hızlıysa (LCD yazmaları dahil) | **Sabit 2 ms** (SysTick, Timer2) |
-| LCD | Ham sayılar | Etiketli hedef / konum / PWM / sensör V; 150 ms'de bir yenilenir |
-| ADC ve encoder | Sadece test sırasında açık | Her zaman açık; boşta da telemetri gelir. Encoder sadece manuel ve sensör testinde hedefi değiştirir |
-| Park etme | Bloklayan döngü | Bloklamaz; bu sırada LCD ve seri port çalışmaya devam eder |
-| Otomatik test sonu | IN'ler LOW, EN HIGH | IN'ler HIGH, PWM %100. İkisi de L298N'de hızlı fren |
+| Control | Embedded in the LCD menu | In the shared `App` layer; the LCD and the PC see and control the **same** test |
+| Serial port | None | 115200 baud, [protocol v1](docs/PROTOCOL.md), telemetry every 50 ms |
+| Control loop | As fast as the main loop (including LCD writes) | **Fixed 2 ms** (SysTick, Timer2) |
+| LCD | Raw numbers | Labelled target / position / PWM / sensor V; refreshed every 150 ms |
+| ADC and encoder | Active only during a test | Always active; telemetry arrives while idle too. The encoder changes the target only in the manual and sensor tests |
+| Parking | Blocking loop | Non-blocking; the LCD and the serial port keep working meanwhile |
+| End of the automatic test | INs LOW, EN HIGH | INs HIGH, PWM 100 %. Both are a fast brake on the L298N |
 
-⚠️ Kontrol döngüsünün zamanlaması değiştiği için **PID değerleri kartta yeniden gözden geçirilmeli**.
-- Varsayılanlar `firmware-app/wt_fw_config.h` dosyasında.
-- Arayüzdeki **PID** panelinden değerler canlı olarak değiştirilebilir.
+⚠️ Because the timing of the control loop changed, **the PID values must be reviewed on the board**.
+- The defaults are in `firmware-app/wt_fw_config.h`.
+- The values can be changed live in the **PID** panel of the GUI.
 
-## Kullanım
+## Usage
 
-1. **Bağlantı:**
-   - Kart takılınca COM portu listede kendiliğinden görünür; "Yenile"ye basmak gerekmez.
-   - Port seç ve **Bağlan**'a bas.
-   - Mega, port açılınca resetlenir; bağlantı 1–2 saniye içinde kurulur.
-2. **Test başlatma:** **Manuel / Otomatik / Sensör** ile başlatılır, **Durdur** ile durdurulur. Test LCD menüsünden de başlatılabilir; arayüz bunu da görür.
-3. **Hedef:** Manuel ve sensör testinde hedef arayüzdeki kaydırıcıyla **veya** karttaki encoder ile verilir.
-4. **Sonuç:**
-   - Test bitince istatistikler gösterilir.
-   - **GEÇTİ/KALDI** sadece Otomatik testte değerlendirilir.
-   - **CSV olarak kaydet** ile tüm ölçümler dışa aktarılır.
+1. **Connection:**
+   - When the board is plugged in, its COM port appears in the list by itself; there is no need to press "Refresh".
+   - Select the port and press **Connect**.
+   - The Mega resets when the port is opened; the link comes up within 1–2 seconds.
+2. **Starting a test:** start with **Manual / Automatic / Sensor**, stop with **Stop**. A test can also be started from the LCD menu; the GUI sees that as well.
+3. **Target:** in the manual and sensor tests the target is set with the slider in the GUI **or** with the encoder on the board.
+4. **Result:**
+   - Statistics are shown when the test ends.
+   - **PASS/FAIL** is evaluated for the automatic test only.
+   - **Save as CSV** exports all measurements.
 
-## Durum
+## Status
 
-| Parça | Durum |
+| Part | Status |
 |---|---|
-| Protokol (C) | ✅ AVR ve PC'de derleniyor |
-| Firmware ortak katmanı | ✅ AVR'de (C++98) ve PC'de derleniyor; simülatör bunu çalıştırıyor |
-| AVR firmware 2.0 | ✅ Atmel Studio'da derleniyor; Arduino kütüphanesi yok (12,5 KB / 750 B). simavr emülatöründe seri port, LCD, buton ve encoder ile denendi. ⏳ **Kartta denenmedi** |
-| Core | ✅ 16 test / 77 kontrol |
-| Qt arayüz | ✅ Windows'ta (Qt 6.11.1 MinGW) derlendi ve simülatörle çalıştı |
-| Seri hat (QSerialPort ↔ firmware kodu) | ✅ Sanal seri port çiftiyle uçtan uca denendi: 0 CRC hatası |
+| Protocol (C) | ✅ Builds on the AVR and the PC |
+| Shared firmware layer | ✅ Builds on the AVR (C++98) and the PC; the simulator runs it |
+| AVR firmware 2.0 | ✅ Builds in Atmel Studio; no Arduino library (12.5 KB / 750 B). Tried in the simavr emulator with the serial port, LCD, buttons and encoder. ⏳ **Not yet tried on the board** |
+| Core | ✅ 16 tests / 77 checks |
+| Qt GUI | ✅ Built on Windows (Qt 6.11.1 MinGW) and run with the simulator |
+| Serial link (QSerialPort ↔ firmware code) | ✅ Tested end to end with a virtual serial port pair: 0 CRC errors |
 
-## Bilinen konular
+## Known issues
 
-Bunlar, ilk firmware'den aynen taşınan kontrol mantığından kaynaklanıyor:
+These come from the control logic carried over unchanged from the first firmware:
 
-1. **±%10 ölü bölge.**
-   - Hata `(pozisyon − hedef) / 2` olarak hesaplanıp `Kp = 5` ile çarpılıyor.
-   - Kontrol çıkışı 25'in altında kaldıkça (fren bandı) motor fren yapıyor.
-   - P kısmı motoru hedefe ancak yaklaşık %10'a kadar yaklaştırıyor; kalan farkı I kısmı yavaşça kapatıyor.
-2. **Park etme motoru en alta indirmeyebilir.** Hedef %20'ye indirilip motor serbest bırakılıyor; ölü bölge nedeniyle motor yolda kalabiliyor.
-3. **Integral sınırı (anti-windup) yok.**
+1. **±10 % dead band.**
+   - The error is computed as `(position − target) / 2` and multiplied by `Kp = 5`.
+   - As long as the control output stays below 25 (the brake band), the motor brakes.
+   - The P term brings the motor only to within about 10 % of the target; the I term closes the rest slowly.
+2. **Parking may not move the motor all the way down.** The target is ramped down to 20 % and the motor is released; because of the dead band the motor can stop on the way.
+3. **No integral limit (anti-windup).**
 
-Düzeltme yeri: `firmware-app/PositionController.cpp`. Bu tek değişiklik hem kartta hem simülatörde geçerli olur.
+Where to fix: `firmware-app/PositionController.cpp`. This single change applies both on the board and in the simulator.
 
-## İlgili
+## Related
 
-- Önceki firmware: git etiketi `step-03` (`git checkout step-03`)
-- Pin haritası: `step-03` etiketindeki `DONANIM_REFERANS.md` (`git show step-03:DONANIM_REFERANS.md`); pinler değişmedi. Güncel tanımlar: `firmware/WastegateFirmware/Hardware/Board.h`
-- [docs/MIMARI.md](docs/MIMARI.md) · [docs/PROTOKOL.md](docs/PROTOKOL.md)
+- Previous firmware: Git tag `step-03` (`git checkout step-03`)
+- Pin map: `DONANIM_REFERANS.md` at tag `step-03` (`git show step-03:DONANIM_REFERANS.md`, Turkish); the pins did not change. Current definitions: `firmware/WastegateFirmware/Hardware/Board.h`
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/PROTOCOL.md](docs/PROTOCOL.md)
 - [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
 
-## Dokümantasyon
+## Documentation
 
-Tüm kaynak kod İngilizce **Doxygen** yorumlarıyla belgelenmiştir (dosyalar, sınıflar, fonksiyonlar, makrolar, protokol mesajları).
+All source code is documented with English **Doxygen** comments (files, classes, functions, macros, protocol messages).
 
 ```bash
-doxygen Doxyfile                    # depo kökünden
-# veya
-cmake --build build --target docs   # CMake Doxygen'i bulduysa
+doxygen Doxyfile                    # from the repository root
+# or
+cmake --build build --target docs   # if CMake found Doxygen
 ```
 
-Çıktı: `docs/api/html/index.html` (git'e eklenmez). Sınıf ve include diyagramları için **Graphviz** kurulu olmalı; yoksa Doxygen bir uyarı verir ve diyagramları atlar.
+Output: `docs/api/html/index.html` (not tracked by Git). **Graphviz** is needed for the class and include diagrams; without it Doxygen prints a warning and skips the diagrams.
 
-- Windows: [Doxygen](https://www.doxygen.nl/download.html) ve [Graphviz](https://graphviz.org/download/) kurulumlarından sonra `dot`'un PATH'te olduğundan emin olun.
-- GitHub'da `.github/workflows/docs.yml` dokümantasyonu her `main` push'unda **GitHub Pages**'e yayınlar. Bir kerelik ayar: *Settings → Pages → Source: GitHub Actions*.
-- `.github/workflows/ci.yml` core + Qt arayüzü derler, testleri çalıştırır, firmware'i avr-gcc ile derler (`.hex` çıktısı artifact olarak indirilebilir) ve Doxygen'in uyarısız çalıştığını kontrol eder.
+- Windows: after installing [Doxygen](https://www.doxygen.nl/download.html) and [Graphviz](https://graphviz.org/download/), make sure `dot` is on the PATH.
+- On GitHub, `.github/workflows/docs.yml` publishes the documentation to **GitHub Pages** on every push to `main`. One-time setup: *Settings → Pages → Source: GitHub Actions*.
+- `.github/workflows/ci.yml` builds the core and the Qt GUI, runs the tests, builds the firmware with avr-gcc (the `.hex` file can be downloaded as an artifact) and checks that Doxygen runs without warnings.
 
-## Lisans
+## License
 
 Copyright (C) 2024-2026 Soner Ayar
 
-Bu proje **GNU General Public License v3.0 veya sonrası** (GPL-3.0-or-later) ile lisanslanmıştır; tam metin: [LICENSE](LICENSE). Kısaca: kodu kullanabilir, değiştirebilir ve dağıtabilirsiniz; ancak değiştirilmiş hali dağıtırsanız (cihaza yüklenmiş firmware dahil) kaynak kodunu da aynı lisansla açmanız gerekir.
+This project is licensed under the **GNU General Public License v3.0 or later** (GPL-3.0-or-later); full text: [LICENSE](LICENSE). In short: you may use, modify and distribute the code, but if you distribute a modified version (including firmware flashed onto a device), you must also release its source code under the same license.
 
-Kullanılan üçüncü parti yazılımlar (Qt, avr-libc, eski sürümlerdeki Arduino çekirdeği) ve lisansları: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Third-party software used by the project (Qt, avr-libc, the Arduino core in the old versions) and their licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -212,8 +212,8 @@ void Manager::init_timer5(){
 void Manager::infoScreen(){
 	lcd.clear();
 	lcd.setCursor(0, 0); lcd.print(" WASTEGATE & SENSOR ");
-	lcd.setCursor(0, 1); lcd.print("    TEST CiHAZi     ");
-	lcd.setCursor(0, 2); lcd.print("  ver: 2.0 (seri)   ");
+	lcd.setCursor(0, 1); lcd.print("       TESTER       ");
+	lcd.setCursor(0, 2); lcd.print(" ver: 2.0 (serial)  ");
 	lcd.setCursor(0, 3); lcd.print("[                  ]");
 
 	_delay_ms(50);

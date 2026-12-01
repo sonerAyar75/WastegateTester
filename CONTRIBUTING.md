@@ -48,14 +48,14 @@ Without Qt, configure with `-DWT_BUILD_GUI=OFF` to build only the core and the t
   ```
 - Follow the style of the surrounding code (tabs in the firmware and protocol,
   4 spaces in `core/`, `gui-qt/` and `tests/`).
-- User-visible GUI texts are Turkish and wrapped in `tr()`.
+- User-visible GUI texts are English and wrapped in `tr()`.
 
 ## Changing behaviour
 
 - Timing, limits and default PID gains: `firmware-app/wt_fw_config.h`.
 - Control algorithm: `firmware-app/PositionController.*`.
 - New serial command: follow the checklist in the `wtfw::App` class documentation
-  and extend `docs/PROTOKOL.md`. Increase `WT_PROTOCOL_VERSION` for
+  and extend `docs/PROTOCOL.md`. Increase `WT_PROTOCOL_VERSION` for
   incompatible changes.
 - Add or update a test in `tests/test_main.cpp`; the simulator runs the real
   firmware application, so most firmware logic can be tested on the PC.
